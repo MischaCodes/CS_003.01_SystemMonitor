@@ -24,8 +24,10 @@ Daten ein …“ mit einem Laufbalken. Es schließt sich, sobald die ersten Mess
 | **BIOS / Controller** | Werte direkt aus dem BIOS und dem Embedded Controller statt aus Windows: Controller-Firmware, Temperaturen, Lüfter, Akku (Spannung, Ladezustand auf 0,1 %, Restladung, Vollkapazität, Entwurfskapazität, Verschleiß) sowie die SMBIOS-Tabellen (BIOS-Version und -Datum, Gerät, Mainboard, Prozessor, Speichermodule). |
 | **Lüfter** | Grafisch aufbereitet: je Prozessor und Grafik die Temperatur (farbig nach Höhe) und ein **Tacho mit der Lüfterdrehzahl in Prozent** samt U/min, ein **Verlaufsdiagramm** der letzten drei Minuten (Temperaturen und Lüfter-Prozent), die internen Laufwerke mit Buchstabe, Name und Temperatur, und die **Lüftersteuerung**: feste Drehzahl **100, 95, 90 … 60 %** mit Zeitlimit und Countdown-Balken. Der Reiter ist scrollbar. |
 | **Netzwerk / WLAN** | Alle Adapter mit Tempo, Durchsatz und IP-Adresse. Darüber eine **Diagnose nach OSI-Schichten** (siehe unten). |
-| **USB** | Alle angeschlossenen USB-Geräte; Anstecken und Abziehen werden als Ereignis gemeldet. |
-| **Ereignisse** | WLAN-Wechsel, Ausfälle, USB-Ereignisse. Der Knopf „Windows-WLAN-Protokoll laden“ holt auch frühere Verbindungsabbrüche, die Windows selbst mitgeschrieben hat. |
+| **USB** | Oben die Laufwerke an USB (Sticks, externe Platten) mit Buchstabe, Name, Dateisystem, Größe und freiem Platz. Darunter die angeschlossenen USB-Geräte mit Art (Maus, Datenträger, Kamera ...) und Zustand; Hubs, Verbundgeräte und Teilfunktionen sind ausgeblendet (Schalter „Hubs und Unterfunktionen anzeigen“). Ein Klick auf ein Gerät zeigt unten Einzelheiten samt Treiber. Anstecken und Abziehen werden als Ereignis gemeldet. |
+| **Bluetooth** | Zustand des Funkmoduls und alle mit dem PC gekoppelten Geräte (Verbunden/Getrennt, klassisch oder Low Energy). Koppeln, Entkoppeln, Verbinden und Trennen werden als Ereignis gemeldet. |
+| **Scanner** | Auf Knopfdruck: **WLAN-Netze in der Umgebung** (je Zugangspunkt Signal in dBm und %, Kanal, Band, Standard, Verschlüsselung, BSSID) und **Bluetooth-Geräte in Reichweite** (10 Sekunden, auch fremde Geräte, mit Signalstärke). Die WLAN-Suche nutzt die native WLAN-API, die Bluetooth-Suche die Windows-Geräteerkennung; beides braucht keine Administratorrechte. |
+| **Ereignisse** | WLAN-Wechsel, Ausfälle, USB- und Bluetooth-Ereignisse. Der Knopf „Windows-WLAN-Protokoll laden“ holt auch frühere Verbindungsabbrüche, die Windows selbst mitgeschrieben hat. |
 
 ### WLAN-Ausfälle und das Schichtenmodell (OSI)
 
@@ -50,7 +52,7 @@ auch neben einer laufenden Instanz.
 
 ## Administratorrechte und Treiber
 
-- **Netzwerk, WLAN, USB** laufen ohne Administratorrechte.
+- **Netzwerk, WLAN, USB, Bluetooth und die Scanner** laufen ohne Administratorrechte.
 - **Lüfter, Spannungen und viele Temperaturen** liest die Bibliothek LibreHardwareMonitor direkt aus der Hardware.
   Das geht nur **als Administrator**. Im Programm gibt es dafür den Knopf „Als Administrator neu starten“.
 - Für Mainboard-/Super-I/O-Chips braucht LibreHardwareMonitor (ab 0.9.5) den Kernel-Treiber **PawnIO**
@@ -169,7 +171,7 @@ Presentation   WPF-Fenster, Anzeige-Zeilen, Formatierung, Grafik    (MainWindow,
      │
 Services       Ablauf: Takt, Ausfallerkennung, OSI-Diagnose        (MonitorService, OutageTracker, NetworkDiagnosis)
      │
-Infrastructure Hardware, WLAN-API, WMI, Ping/DNS, Dateien          (SensorService, DiskCatalog, MsiAcpi, WlanApi, NetworkProbe, UsbScanner, WindowsWlanLog, Storage)
+Infrastructure Hardware, WLAN-API, WMI, Ping/DNS, Dateien          (SensorService, DiskCatalog, MsiAcpi, WlanApi, NetworkProbe, UsbScanner, UsbDriveScanner, UsbDriverReader, WlanScanner, BluetoothService, WindowsWlanLog, Storage)
      │
 Domain         reine Datentypen und Regeln, keine Abhängigkeiten    (Records, BoostTimer, FanPlan, FanSupport)
 ```

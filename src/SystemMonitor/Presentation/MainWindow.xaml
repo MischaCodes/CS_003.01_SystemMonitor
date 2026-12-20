@@ -179,7 +179,7 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="Laufwerke an USB (Sticks, externe Platten)" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Grid.Row="0" Text="Laufwerke an USB (Sticks, externe Platten)" FontWeight="SemiBold" Foreground="{StaticResource Fg}" Margin="0,0,0,4"/>
                     <DataGrid x:Name="UsbDriveGrid" Grid.Row="1">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Laufwerk" Binding="{Binding Letter}" Width="Auto"/>
@@ -210,6 +210,76 @@
                         <TextBlock x:Name="UsbDetailText" TextWrapping="Wrap" IsEnabled="True"
                                    Text="Gerät in der Liste anklicken, um Einzelheiten zu sehen."/>
                     </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== Bluetooth ===== -->
+            <!-- Reiter 4: Funkmodul und mit dem PC gekoppelte Geräte samt Verbindungszustand; Koppeln, Verbinden und Trennen erscheinen im Reiter „Ereignisse“. -->
+            <TabItem x:Name="BluetoothTab" Header="Bluetooth">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="BluetoothRadioText" Grid.Row="0" FontWeight="SemiBold" Foreground="{StaticResource Fg}" Margin="0,0,0,6" Text="Funkmodul: wird gelesen ..."/>
+                    <DataGrid x:Name="BluetoothGrid" Grid.Row="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Verbindung" Binding="{Binding State}" Width="*"/>
+                            <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
+                            <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="BluetoothEmpty" Grid.Row="2" Margin="0,6,0,0" Foreground="{DynamicResource Muted}"
+                               Text="Kein Bluetooth-Gerät mit diesem PC gekoppelt."/>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== Scanner ===== -->
+            <!-- Reiter 5: Suche nach WLAN-Netzen und Bluetooth-Geräten in der Umgebung; gesucht wird nur auf Knopfdruck. -->
+            <TabItem x:Name="ScannerTab" Header="Scanner">
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="WLAN-Netze in der Umgebung" FontWeight="SemiBold" Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
+                        <Button x:Name="WifiScanButton" Style="{StaticResource FlatButton}" Margin="12,0,0,0" Content="WLAN-Netze suchen"
+                                Click="OnWifiScanClick"/>
+                        <TextBlock x:Name="WifiScanStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
+                                   Text="Noch nicht gesucht."/>
+                    </StackPanel>
+                    <DataGrid x:Name="WifiGrid" Grid.Row="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Netzwerk" Binding="{Binding Ssid}" Width="2*"/>
+                            <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
+                            <DataGridTextColumn Header="Kanal" Binding="{Binding Channel}" Width="Auto"/>
+                            <DataGridTextColumn Header="Band" Binding="{Binding Band}" Width="Auto"/>
+                            <DataGridTextColumn Header="Standard" Binding="{Binding Standard}" Width="*"/>
+                            <DataGridTextColumn Header="Sicherheit" Binding="{Binding Security}" Width="*"/>
+                            <DataGridTextColumn Header="Adresse (BSSID)" Binding="{Binding Bssid}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,6">
+                        <TextBlock Text="Bluetooth-Geräte in der Umgebung" FontWeight="SemiBold" Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
+                        <Button x:Name="BluetoothScanButton" Style="{StaticResource FlatButton}" Margin="12,0,0,0" Content="Bluetooth-Geräte suchen (10 s)"
+                                Click="OnBluetoothScanClick"/>
+                        <TextBlock x:Name="BluetoothScanStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
+                                   Text="Noch nicht gesucht."/>
+                    </StackPanel>
+                    <DataGrid x:Name="BluetoothScanGrid" Grid.Row="3">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
+                            <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="*"/>
+                            <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
                 </Grid>
             </TabItem>
 

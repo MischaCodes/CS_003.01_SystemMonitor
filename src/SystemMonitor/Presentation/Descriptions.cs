@@ -18,8 +18,19 @@ public static class Descriptions
 
     /// <summary>Erklärung des festen Reiters „USB“.</summary>
     public const string UsbTab =
-        "Alle USB-Geräte, die gerade angeschlossen sind – auch Hubs und interne Geräte wie Kamera oder Bluetooth. " +
+        "Oben die Laufwerke an USB (Sticks, externe Platten) mit Buchstabe, Größe und freiem Platz, darunter alle angeschlossenen USB-Geräte – " +
+        "auch interne wie Kamera oder Bluetooth-Modul. Hubs und Teilfunktionen sind ausgeblendet und lassen sich einblenden. " +
         "Anstecken und Abziehen wird zusätzlich im Reiter „Ereignisse“ festgehalten.";
+
+    /// <summary>Erklärung des festen Reiters „Bluetooth“.</summary>
+    public const string BluetoothTab =
+        "Das Bluetooth-Funkmodul des PCs und alle mit ihm gekoppelten Geräte (Kopfhörer, Mäuse, Tastaturen ...) mit Verbindungszustand. " +
+        "Koppeln, Verbinden und Trennen wird zusätzlich im Reiter „Ereignisse“ festgehalten.";
+
+    /// <summary>Erklärung des festen Reiters „Scanner“.</summary>
+    public const string ScannerTab =
+        "Sucht auf Knopfdruck nach WLAN-Netzen und Bluetooth-Geräten in der Umgebung. Zeigt Signalstärke, Kanal und Verschlüsselung – " +
+        "nützlich, um volle Kanäle, schwachen Empfang oder fremde Geräte zu finden.";
 
     /// <summary>Erklärung des festen Reiters „Lüfter“.</summary>
     public const string FanTab =
@@ -190,11 +201,42 @@ public static class Descriptions
         ["Frei"] = "Noch freier Speicherplatz."
     };
 
+    /// <summary>Erklärungen der Spalten der gekoppelten Bluetooth-Geräte.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BluetoothColumns = new Dictionary<string, string>
+    {
+        ["Gerät"] = "Name, den das Gerät sendet; ohne Namen steht „(ohne Namen)“.",
+        ["Verbindung"] = "„Verbunden“: Das Gerät ist gerade mit dem PC in Verbindung. „Getrennt“: gekoppelt, aber aus, außer Reichweite oder anderweitig verbunden.",
+        ["Art"] = "„Klassisch“ ist das herkömmliche Bluetooth (Kopfhörer, Lautsprecher). „Low Energy“ ist das sparsame Bluetooth (Mäuse, Tastaturen, Sensoren).",
+        ["Adresse"] = "Eindeutige Bluetooth-Adresse des Geräts; bleibt dauerhaft gleich."
+    };
+
+    /// <summary>Erklärungen der Spalten der WLAN-Suche.</summary>
+    public static readonly IReadOnlyDictionary<string, string> WifiColumns = new Dictionary<string, string>
+    {
+        ["Netzwerk"] = "Name des WLAN-Netzes (SSID). „(versteckt)“: Das Netz sendet seinen Namen nicht.",
+        ["Signal"] = "Empfangsstärke in dBm und als Prozentwert. Um −50 dBm ist sehr gut, ab etwa −70 dBm wird es schwach, unter −80 dBm unzuverlässig.",
+        ["Kanal"] = "Funkkanal des Zugangspunkts. Viele Netze auf demselben oder benachbarten Kanal (2,4 GHz) stören sich gegenseitig.",
+        ["Band"] = "Frequenzband: 2,4 GHz reicht weiter, 5 und 6 GHz sind schneller und weniger überlaufen.",
+        ["Standard"] = "WLAN-Standard des Zugangspunkts, z. B. 802.11ax (WLAN 6).",
+        ["Sicherheit"] = "Verschlüsselung des Netzes. „Offen“ bedeutet: ohne Passwort, jeder kann mitlesen.",
+        ["Adresse (BSSID)"] = "Hardware-Adresse des einzelnen Zugangspunkts. Ein Netz kann mehrere haben (z. B. je Band)."
+    };
+
+    /// <summary>Erklärungen der Spalten der Bluetooth-Suche.</summary>
+    public static readonly IReadOnlyDictionary<string, string> BluetoothScanColumns = new Dictionary<string, string>
+    {
+        ["Gerät"] = "Name, den das Gerät sendet. Viele Geräte senden keinen Namen und erscheinen nur mit ihrer Adresse.",
+        ["Signal"] = "Empfangsstärke in dBm: näher an 0 ist stärker, das Gerät ist also meist näher. Nicht jedes Gerät meldet einen Wert.",
+        ["Art"] = "„Klassisch“ oder „Low Energy“ (siehe Reiter „Bluetooth“).",
+        ["Status"] = "„Gekoppelt“ und „Verbunden“ betreffen diesen PC; „Nicht gekoppelt“ sind fremde Geräte in Reichweite.",
+        ["Adresse"] = "Bluetooth-Adresse des Geräts. Manche Geräte wechseln sie aus Datenschutzgründen regelmäßig."
+    };
+
     /// <summary>Erklärungen der Spalten in der Ereignisliste.</summary>
     public static readonly IReadOnlyDictionary<string, string> EventColumns = new Dictionary<string, string>
     {
         ["Zeit"] = "Wann das Ereignis eingetreten ist (Tag.Monat. Stunde:Minute:Sekunde).",
-        ["Bereich"] = "Woher das Ereignis stammt: WLAN, Netzwerk, USB, Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
+        ["Bereich"] = "Woher das Ereignis stammt: WLAN, Netzwerk, USB, Bluetooth, Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
         ["OSI-Schicht"] = "Ebene des Netzwerks, auf der das Problem liegt: PhysicalLink = Funk/Verbindung zum Router (Schicht 1–2), " +
             "Network = IP-Erreichbarkeit (Schicht 3), Application = DNS (Schicht 7), None = kein Netzwerkbezug.",
         ["Ereignis"] = "Beschreibung dessen, was passiert ist."

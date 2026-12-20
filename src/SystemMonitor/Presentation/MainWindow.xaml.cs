@@ -47,6 +47,11 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, AdapterRow> _adapterById = new();
     private readonly ObservableCollection<UsbRow> _usbRows = new();
     private readonly UsbDriverReader _usbDriverReader = new();
+    private readonly ObservableCollection<BluetoothRow> _bluetoothRows = new();
+    private readonly ObservableCollection<WifiRow> _wifiRows = new();
+    private readonly ObservableCollection<BluetoothScanRow> _bluetoothScanRows = new();
+    /// <summary>Zustand des Bluetooth-Funkmoduls laut letztem Lesen; erklärt, warum eine Suche nichts findet.</summary>
+    private string _bluetoothRadio = "";
     /// <summary>Zuletzt gemeldete vollständige USB-Liste, damit der Schalter „alles anzeigen“ sofort wirkt.</summary>
     private IReadOnlyList<UsbDevice> _lastUsbDevices = [];
 
@@ -104,6 +109,9 @@ public partial class MainWindow : Window
         AdapterGrid.ItemsSource = _adapterRows;
         UsbGrid.ItemsSource = _usbRows;
         UsbDriveGrid.ItemsSource = _usbDriveRows;
+        BluetoothGrid.ItemsSource = _bluetoothRows;
+        WifiGrid.ItemsSource = _wifiRows;
+        BluetoothScanGrid.ItemsSource = _bluetoothScanRows;
         EventGrid.ItemsSource = _events;
 
         // Erklärtexte (Tooltips) für die festen Reiter und die Spaltenüberschriften der festen Tabellen.
@@ -124,6 +132,11 @@ public partial class MainWindow : Window
         DescribeColumns(AdapterGrid, Descriptions.AdapterColumns);
         DescribeColumns(UsbGrid, Descriptions.UsbColumns);
         DescribeColumns(UsbDriveGrid, Descriptions.UsbDriveColumns);
+        BluetoothTab.ToolTip = Tip(Descriptions.BluetoothTab);
+        ScannerTab.ToolTip = Tip(Descriptions.ScannerTab);
+        DescribeColumns(BluetoothGrid, Descriptions.BluetoothColumns);
+        DescribeColumns(WifiGrid, Descriptions.WifiColumns);
+        DescribeColumns(BluetoothScanGrid, Descriptions.BluetoothScanColumns);
         DescribeColumns(EventGrid, Descriptions.EventColumns);
 
         // Reiterleiste: Mausrad scrollt seitlich, und der gewählte Reiter wird immer in den sichtbaren Bereich geholt.
@@ -139,6 +152,7 @@ public partial class MainWindow : Window
         _monitor.NetworkUpdated += n => Dispatcher.BeginInvoke(() => ApplyNetwork(n));
         _monitor.UsbUpdated += u => Dispatcher.BeginInvoke(() => ApplyUsb(u));
         _monitor.UsbDrivesUpdated += d => Dispatcher.BeginInvoke(() => ApplyUsbDrives(d));
+        _monitor.BluetoothUpdated += b => Dispatcher.BeginInvoke(() => ApplyBluetooth(b));
         _monitor.EventOccurred += e => Dispatcher.BeginInvoke(() => AddEvent(e));
         Closed += (_, _) => _monitor.Dispose();
 
@@ -1141,6 +1155,115 @@ public partial class MainWindow : Window
         foreach (var row in rows)
         {
             _usbDriveRows.Add(row);
+        }
+    }
+
+    // ---- Bluetooth -------------------------------------------------------------------------------
+
+    /// <summary>Eine Zeile der Liste gekoppelter Geräte.</summary>
+    private sealed record BluetoothRow(string Name, string State, string Kind, string Address);
+
+    /// <summary>Eine Zeile der WLAN-Suche (Signal als Text, z. B. „-53 dBm (86 %)“).</summary>
+    private sealed record WifiRow(string Ssid, string Signal, int Channel, string Band, string Standard, string Security, string Bssid);
+
+    /// <summary>Eine Zeile der Bluetooth-Suche.</summary>
+    private sealed record BluetoothScanRow(string Name, string Signal, string Kind, string State, string Address);
+
+    /// <summary>Text, wenn ein Gerät keinen Namen sendet.</summary>
+    private const string NoName = "(ohne Namen)";
+
+    /// <summary>Zeigt Funkmodul und gekoppelte Geräte; die Liste wird nur bei einer Änderung ersetzt (kein Flackern).</summary>
+    private void ApplyBluetooth(BluetoothSnapshot snapshot)
+    {
+        _bluetoothRadio = snapshot.Radio;
+        BluetoothRadioText.Text = snapshot.Radio switch
+        {
+            "Ein" => "Bluetooth ist eingeschaltet.",
+            "Aus" => "Bluetooth ist ausgeschaltet. In Windows unter „Einstellungen → Bluetooth & Geräte“ einschalten.",
+            "nicht vorhanden" => "Dieser PC hat kein Bluetooth-Funkmodul.",
+            _ => $"Bluetooth: {snapshot.Radio}"
+        };
+        var rows = snapshot.Devices.Select(d => new BluetoothRow(
+            d.Name.Length > 0 ? d.Name : NoName,
+            d.Connected ? "Verbunden" : "Getrennt",
+            d.Kind,
+            d.Address)).ToList();
+        BluetoothEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_bluetoothRows.SequenceEqual(rows))
+        {
+            return;
+        }
+        _bluetoothRows.Clear();
+        foreach (var row in rows)
+        {
+            _bluetoothRows.Add(row);
+        }
+    }
+
+    // ---- Scanner ---------------------------------------------------------------------------------
+
+    /// <summary>Sucht WLAN-Netze (dauert etwa 4 Sekunden) und zeigt sie, stärkstes Signal zuerst.</summary>
+    private async void OnWifiScanClick(object sender, RoutedEventArgs e)
+    {
+        WifiScanButton.IsEnabled = false;
+        WifiScanStatus.Text = "Suche läuft ...";
+        try
+        {
+            var networks = await _monitor.ScanWifiAsync();
+            _wifiRows.Clear();
+            foreach (var n in networks)
+            {
+                _wifiRows.Add(new WifiRow(
+                    n.Ssid.Length > 0 ? n.Ssid : "(versteckt)",
+                    $"{n.SignalDbm} dBm ({n.SignalPercent} %)",
+                    n.Channel, n.Band, n.Standard, n.Security, n.Bssid));
+            }
+            var names = networks.Select(n => n.Ssid).Distinct().Count();
+            WifiScanStatus.Text = networks.Count == 0
+                ? "Keine Netze gefunden (kein WLAN-Adapter oder WLAN ausgeschaltet)."
+                : $"{networks.Count} Zugangspunkte in {names} Netzen, Stand {DateTime.Now:HH:mm:ss}.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            WifiScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            WifiScanButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>Sucht 10 Sekunden lang Bluetooth-Geräte in Reichweite und zeigt sie, stärkstes Signal zuerst.</summary>
+    private async void OnBluetoothScanClick(object sender, RoutedEventArgs e)
+    {
+        BluetoothScanButton.IsEnabled = false;
+        BluetoothScanStatus.Text = "Suche läuft (10 Sekunden) ...";
+        try
+        {
+            var devices = await _monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(10));
+            _bluetoothScanRows.Clear();
+            foreach (var d in devices)
+            {
+                _bluetoothScanRows.Add(new BluetoothScanRow(
+                    d.Name.Length > 0 ? d.Name : NoName,
+                    d.SignalDbm is { } dbm ? $"{dbm} dBm" : "–",
+                    d.Kind,
+                    d.Connected ? "Verbunden" : d.Paired ? "Gekoppelt" : "Nicht gekoppelt",
+                    d.Address));
+            }
+            BluetoothScanStatus.Text = devices.Count > 0
+                ? $"{devices.Count} Geräte gefunden, Stand {DateTime.Now:HH:mm:ss}."
+                : _bluetoothRadio == "Aus"
+                    ? "Nichts gefunden: Bluetooth ist ausgeschaltet."
+                    : "Nichts gefunden. Geräte müssen eingeschaltet und sichtbar sein.";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            BluetoothScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            BluetoothScanButton.IsEnabled = true;
         }
     }
 

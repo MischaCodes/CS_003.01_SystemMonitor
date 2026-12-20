@@ -258,6 +258,8 @@ public partial class App : System.Windows.Application
         monitor.UsbUpdated += u => usb = u;
         IReadOnlyList<Domain.UsbDrive> usbDrives = [];
         monitor.UsbDrivesUpdated += d => usbDrives = d;
+        Domain.BluetoothSnapshot? pairedBluetooth = null;
+        monitor.BluetoothUpdated += b => pairedBluetooth = b;
         monitor.Start();
         await Task.Delay(TimeSpan.FromSeconds(6));
 
@@ -283,6 +285,19 @@ public partial class App : System.Windows.Application
         lines.Add($"--- USB-Laufwerke ({usbDrives.Count})");
         lines.AddRange(usbDrives.Select(d =>
             $"{d.Letter} | {d.Label} | {d.Model} | {d.FileSystem} | {Formatter.Size(d.TotalBytes)} | frei {Formatter.Size(d.FreeBytes)}"));
+
+        // Scanner: WLAN-Netze und Bluetooth-Geräte in der Umgebung (dauert je einige Sekunden).
+        var wifi = await monitor.ScanWifiAsync();
+        lines.Add($"--- WLAN-Scanner ({wifi.Count})");
+        lines.AddRange(wifi.Select(w =>
+            $"{(w.Ssid.Length > 0 ? w.Ssid : "(versteckt)")} | {w.Bssid} | Kanal {w.Channel} ({w.Band}) | {w.SignalDbm} dBm / {w.SignalPercent} % | {w.Standard} | {w.Security}"));
+        var bluetooth = await monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(8));
+        lines.Add($"--- Bluetooth-Scanner ({bluetooth.Count})");
+        lines.AddRange(bluetooth.Select(b =>
+            $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | gekoppelt={b.Paired} verbunden={b.Connected} | {b.SignalDbm?.ToString() ?? "–"} dBm"));
+        lines.Add($"--- Bluetooth gekoppelt (Funkmodul: {pairedBluetooth?.Radio ?? "unbekannt"})");
+        lines.AddRange((pairedBluetooth?.Devices ?? []).Select(b =>
+            $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | verbunden={b.Connected}"));
 
         Directory.CreateDirectory(Infrastructure.Storage.DataDir);
         await File.WriteAllLinesAsync(Path.Combine(Infrastructure.Storage.DataDir, "dump.txt"), lines);

@@ -42,6 +42,8 @@ public sealed class MonitorService : IDisposable
     private readonly NetworkProbe _probe = new();
     private readonly UsbScanner _usbScanner = new();
     private readonly UsbDriveScanner _usbDriveScanner = new();
+    private readonly BluetoothService _bluetooth = new();
+    private readonly WlanScanner _wifiScanner = new();
     private readonly MsiAcpi _fans = new();
     private readonly CancellationTokenSource _cts = new();
 
@@ -103,6 +105,9 @@ public sealed class MonitorService : IDisposable
 
     /// <summary>Die USB-Geräteliste liegt vor (alle drei Sekunden).</summary>
     public event Action<IReadOnlyList<UsbDevice>>? UsbUpdated;
+
+    /// <summary>Funkmodul und gekoppelte Bluetooth-Geräte liegen vor (alle drei Sekunden).</summary>
+    public event Action<BluetoothSnapshot>? BluetoothUpdated;
 
     /// <summary>Die Laufwerke der USB-Datenträger liegen vor (alle drei Sekunden, zusammen mit der Geräteliste).</summary>
     public event Action<IReadOnlyList<UsbDrive>>? UsbDrivesUpdated;
@@ -179,6 +184,7 @@ public sealed class MonitorService : IDisposable
                 if (tick % UsbEveryTicks == 0)
                 {
                     ScanUsb();
+                    _ = Task.Run(ScanBluetoothAsync, token);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -735,6 +741,54 @@ public sealed class MonitorService : IDisposable
         UsbDrivesUpdated?.Invoke(_usbDriveScanner.Scan());
     }
 
+    // ---- Bluetooth und Scanner -------------------------------------------------------------------
+
+    /// <summary>Zuletzt bekannte gekoppelte Bluetooth-Geräte; null vor dem ersten Lesen (dann gibt es keine Ereignisse).</summary>
+    private IReadOnlyList<BluetoothDevice>? _knownBluetooth;
+
+    /// <summary>Verhindert, dass sich zwei langsame Bluetooth-Abfragen überlappen (0 = frei, 1 = läuft).</summary>
+    private int _bluetoothBusy;
+
+    /// <summary>Liest die gekoppelten Geräte und meldet Koppeln, Entkoppeln, Verbinden und Trennen als Ereignis.</summary>
+    private async Task ScanBluetoothAsync()
+    {
+        if (Interlocked.Exchange(ref _bluetoothBusy, 1) == 1)
+        {
+            return;
+        }
+        try
+        {
+            var snapshot = await _bluetooth.ReadPairedAsync();
+            if (snapshot is null)
+            {
+                return;   // Windows hat nicht geantwortet: Stand beibehalten, nichts melden.
+            }
+            if (_knownBluetooth is not null)
+            {
+                foreach (var text in BluetoothChanges.Describe(_knownBluetooth, snapshot.Devices))
+                {
+                    Raise("Bluetooth", OsiLayer.None, text);
+                }
+            }
+            _knownBluetooth = snapshot.Devices;
+            BluetoothUpdated?.Invoke(snapshot);
+        }
+        finally
+        {
+            Volatile.Write(ref _bluetoothBusy, 0);
+        }
+    }
+
+    /// <summary>Sucht WLAN-Netze in der Umgebung (dauert etwa 4 Sekunden), stärkste zuerst.</summary>
+    /// <param name="token">Zum Abbrechen.</param>
+    public Task<List<WifiNetwork>> ScanWifiAsync(CancellationToken token = default) => _wifiScanner.ScanAsync(token);
+
+    /// <summary>Sucht die angegebene Zeit lang Bluetooth-Geräte in der Umgebung, stärkstes Signal zuerst.</summary>
+    /// <param name="duration">Dauer der Suche.</param>
+    /// <param name="token">Zum Abbrechen.</param>
+    public Task<List<BluetoothDevice>> ScanBluetoothNearbyAsync(TimeSpan duration, CancellationToken token = default) =>
+        _bluetooth.ScanAsync(duration, token);
+
     // ---- Hilfsmethoden ---------------------------------------------------------------------------
 
     /// <summary>Erzeugt ein Ereignis, schreibt es ins Protokoll und meldet es nach oben.</summary>
@@ -763,6 +817,7 @@ public sealed class MonitorService : IDisposable
         RestoreFans();
 
         _wlanApi.Dispose();
+        _wifiScanner.Dispose();
         _sensors.Dispose();
         _cts.Dispose();
     }

@@ -3,7 +3,7 @@
   <!-- Grundeinstellungen: WPF-Anwendung für .NET 9 unter Windows. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net9.0-windows10.0.19041.0</TargetFramework>
     <!-- Nullable-Prüfung und implizite Usings (System, System.IO, System.Linq ...) einschalten. -->
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
