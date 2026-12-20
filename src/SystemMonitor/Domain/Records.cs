@@ -57,7 +57,20 @@ public sealed record AdapterSnapshot(
 public sealed record PingResult(string Target, bool Success, long RoundTripMs);
 
 /// <summary>Ein angeschlossenes USB-Gerät.</summary>
-public sealed record UsbDevice(string Id, string Name, string Maker, string Status);
+/// <param name="Id">Eindeutige Geräte-Kennung (PNPDeviceID).</param>
+/// <param name="Name">Anzeigename laut Treiber.</param>
+/// <param name="Maker">Hersteller laut Treiber.</param>
+/// <param name="Status">Zustand laut Windows („OK“, „Error“ ...).</param>
+/// <param name="Class">Geräteklasse laut Windows, z. B. „Mouse“, „DiskDrive“, „USB“.</param>
+/// <param name="Service">Name des zuständigen Treiberdienstes, z. B. „usbhub3“.</param>
+/// <param name="ErrorCode">Fehlercode des Geräte-Managers; 0 = kein Fehler.</param>
+/// <param name="HardwareId">Hardware-Kennung (Hersteller- und Produktnummer, z. B. „USB\\VID_0781&amp;PID_5581“).</param>
+public sealed record UsbDevice(
+    string Id, string Name, string Maker, string Status,
+    string Class = "", string Service = "", int ErrorCode = 0, string HardwareId = "");
+
+/// <summary>Zusatzangaben zum Treiber eines USB-Geräts; werden erst beim Auswählen des Geräts abgefragt.</summary>
+public sealed record UsbDriverInfo(string Provider, string Version, string Date, string InfFile);
 
 /// <summary>Ein Laufwerk (Buchstabe) auf einem per USB angeschlossenen Datenträger, z. B. Stick oder externe Platte.</summary>
 /// <param name="Letter">Laufwerksbuchstabe mit Doppelpunkt, z. B. „E:“.</param>

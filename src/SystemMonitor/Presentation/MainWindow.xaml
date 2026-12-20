@@ -177,6 +177,7 @@
                         <RowDefinition Height="Auto" MaxHeight="180"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="Laufwerke an USB (Sticks, externe Platten)" FontWeight="SemiBold" Margin="0,0,0,4"/>
                     <DataGrid x:Name="UsbDriveGrid" Grid.Row="1">
@@ -190,14 +191,20 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <TextBlock x:Name="UsbDriveEmpty" Grid.Row="2" Text="Kein USB-Laufwerk angeschlossen." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
-                    <DataGrid x:Name="UsbGrid" Grid.Row="3" Margin="0,8,0,0">
+                    <DataGrid x:Name="UsbGrid" Grid.Row="3" Margin="0,8,0,0" SelectionChanged="OnUsbSelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
                             <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="*"/>
                             <DataGridTextColumn Header="Geräte-ID" Binding="{Binding Id}" Width="2*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <!-- Einzelheiten zum gewählten Gerät; Treiberangaben werden beim Auswählen nachgeladen. -->
+                    <Border Grid.Row="4" Margin="0,8,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                        <TextBlock x:Name="UsbDetailText" TextWrapping="Wrap" IsEnabled="True"
+                                   Text="Gerät in der Liste anklicken, um Einzelheiten zu sehen."/>
+                    </Border>
                 </Grid>
             </TabItem>
 

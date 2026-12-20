@@ -16,7 +16,7 @@ public sealed class UsbScanner
         try
         {
             using var searcher = new ManagementObjectSearcher(
-                "SELECT PNPDeviceID, Name, Manufacturer, Status FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB%'");
+                "SELECT PNPDeviceID, Name, Manufacturer, Status, PNPClass, Service, ConfigManagerErrorCode, HardwareID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB%'");
             foreach (var item in searcher.Get())
             {
                 using (item)
@@ -25,7 +25,11 @@ public sealed class UsbScanner
                         item["PNPDeviceID"]?.ToString() ?? "",
                         item["Name"]?.ToString() ?? "(unbekannt)",
                         item["Manufacturer"]?.ToString() ?? "",
-                        item["Status"]?.ToString() ?? ""));
+                        item["Status"]?.ToString() ?? "",
+                        item["PNPClass"]?.ToString() ?? "",
+                        item["Service"]?.ToString() ?? "",
+                        Convert.ToInt32(item["ConfigManagerErrorCode"] ?? 0),
+                        (item["HardwareID"] as string[])?.FirstOrDefault() ?? ""));
                 }
             }
         }

@@ -45,7 +45,10 @@ public partial class MainWindow : Window
     private readonly Dictionary<int, DeviceGroup> _groups = new();
     private readonly ObservableCollection<AdapterRow> _adapterRows = new();
     private readonly Dictionary<string, AdapterRow> _adapterById = new();
-    private readonly ObservableCollection<UsbDevice> _usbRows = new();
+    private readonly ObservableCollection<UsbRow> _usbRows = new();
+    private readonly UsbDriverReader _usbDriverReader = new();
+    /// <summary>Zähler, damit eine späte Treiberantwort für ein schon abgewähltes Gerät verworfen wird.</summary>
+    private int _usbDetailRequest;
     private readonly ObservableCollection<UsbDriveRow> _usbDriveRows = new();
     private readonly ObservableCollection<MonitorEvent> _events = new();
 
@@ -1054,15 +1057,61 @@ public partial class MainWindow : Window
     /// <summary>Ersetzt die USB-Liste nur, wenn sich die Geräte tatsächlich geändert haben (kein Flackern).</summary>
     private void ApplyUsb(IReadOnlyList<UsbDevice> devices)
     {
-        if (_usbRows.Select(d => d.Id).SequenceEqual(devices.Select(d => d.Id)))
+        var rows = devices.OrderBy(d => d.Name).Select(d => new UsbRow(d)).ToList();
+        if (_usbRows.Select(r => (r.Id, r.State)).SequenceEqual(rows.Select(r => (r.Id, r.State))))
         {
             return;
         }
+        var selectedId = (UsbGrid.SelectedItem as UsbRow)?.Id;
         _usbRows.Clear();
-        foreach (var d in devices.OrderBy(d => d.Name))
+        foreach (var row in rows)
         {
-            _usbRows.Add(d);
+            _usbRows.Add(row);
         }
+        UsbGrid.SelectedItem = _usbRows.FirstOrDefault(r => r.Id == selectedId);
+    }
+
+    /// <summary>Eine Zeile der Geräteliste im USB-Reiter: das Gerät samt lesbarer Art und lesbarem Zustand.</summary>
+    private sealed class UsbRow(UsbDevice device)
+    {
+        public UsbDevice Device { get; } = device;
+        public string Id => Device.Id;
+        public string Name => Device.Name;
+        public string Maker => Device.Maker;
+        public string Kind => Formatter.UsbKind(Device.Class);
+        public string State => Formatter.UsbState(Device.Status, Device.ErrorCode);
+    }
+
+    /// <summary>Zeigt Einzelheiten zum gewählten USB-Gerät; den Treiber fragt Windows im Hintergrund ab.</summary>
+    private async void OnUsbSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var request = ++_usbDetailRequest;
+        if (UsbGrid.SelectedItem is not UsbRow row)
+        {
+            UsbDetailText.Text = "Gerät in der Liste anklicken, um Einzelheiten zu sehen.";
+            return;
+        }
+        var d = row.Device;
+        var basis = string.Join(Environment.NewLine, new[]
+        {
+            $"Name: {d.Name}",
+            $"Art: {row.Kind}" + (d.Class.Length > 0 ? $" (Klasse „{d.Class}“)" : ""),
+            $"Hersteller: {d.Maker}",
+            $"Zustand: {row.State}",
+            d.Service.Length > 0 ? $"Treiberdienst: {d.Service}" : "",
+            d.HardwareId.Length > 0 ? $"Hardware-Kennung: {d.HardwareId}" : "",
+            $"Geräte-ID: {d.Id}"
+        }.Where(l => l.Length > 0));
+        UsbDetailText.Text = basis + Environment.NewLine + "Treiber: wird gelesen ...";
+
+        var driver = await Task.Run(() => _usbDriverReader.Read(d.Id));
+        if (request != _usbDetailRequest)
+        {
+            return;   // inzwischen anderes Gerät gewählt
+        }
+        UsbDetailText.Text = basis + Environment.NewLine + (driver is null
+            ? "Treiber: nicht ermittelbar"
+            : $"Treiber: {driver.Provider} {driver.Version} vom {driver.Date} ({driver.InfFile})");
     }
 
     /// <summary>Eine Zeile der Laufwerksliste im USB-Reiter (Größen schon als Text).</summary>

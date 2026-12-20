@@ -172,9 +172,10 @@ public static class Descriptions
     /// <summary>Erklärungen der Spalten in der USB-Tabelle.</summary>
     public static readonly IReadOnlyDictionary<string, string> UsbColumns = new Dictionary<string, string>
     {
-        ["Gerät"] = "Name des USB-Geräts laut Windows-Treiber.",
+        ["Gerät"] = "Name des USB-Geräts laut Windows-Treiber. Anklicken zeigt unten Einzelheiten samt Treiber.",
+        ["Art"] = "Geräteart laut Windows, z. B. Maus, Tastatur, Datenträger, Kamera, Audio oder USB-Hub.",
         ["Hersteller"] = "Hersteller laut Treiber; bei Standardgeräten steht hier die Treibergruppe, z. B. „Standard-USB-Hostcontroller“.",
-        ["Status"] = "„OK“: Das Gerät arbeitet. „Error“: Windows meldet ein Problem, meist fehlt der Treiber.",
+        ["Status"] = "„OK“: Das Gerät arbeitet. Sonst steht hier das Problem, das Windows meldet, meist fehlt der Treiber.",
         ["Geräte-ID"] = "Eindeutige Kennung des Geräts (Hersteller-, Produkt- und Seriennummer). Bleibt beim Abziehen und Anstecken gleich."
     };
 

@@ -74,6 +74,41 @@ public static class Formatter
         _ => $"{bytes} B"
     };
 
+    /// <summary>Übersetzt die Geräteklasse von Windows in eine deutsche Geräteart (unbekannte Klassen bleiben unverändert).</summary>
+    /// <param name="deviceClass">Klasse laut Windows, z. B. „HIDClass“ oder „DiskDrive“; leer = unbekannt.</param>
+    public static string UsbKind(string deviceClass) => deviceClass switch
+    {
+        "" => "Unbekannt",
+        "USB" => "USB-Hub / Controller",
+        "HIDClass" => "Eingabegerät (HID)",
+        "Keyboard" => "Tastatur",
+        "Mouse" => "Maus",
+        "DiskDrive" => "Datenträger",
+        "SCSIAdapter" => "Speicher-Adapter",
+        "WPD" => "Tragbares Gerät",
+        "Camera" or "Image" => "Kamera / Bild",
+        "MEDIA" or "AudioEndpoint" => "Audio",
+        "Bluetooth" => "Bluetooth",
+        "Net" => "Netzwerk",
+        "Ports" => "Anschluss (COM/LPT)",
+        "Printer" or "PrintQueue" => "Drucker",
+        "USBDevice" => "USB-Gerät (allgemein)",
+        _ => deviceClass
+    };
+
+    /// <summary>Zustand eines USB-Geräts als Text: „OK“ oder die Fehlernummer des Geräte-Managers mit Erklärung.</summary>
+    /// <param name="status">Status laut Windows („OK“, „Error“ ...).</param>
+    /// <param name="errorCode">Fehlercode des Geräte-Managers; 0 = kein Fehler.</param>
+    public static string UsbState(string status, int errorCode) => errorCode switch
+    {
+        0 => status.Equals("OK", StringComparison.OrdinalIgnoreCase) || status.Length == 0 ? "OK" : status,
+        10 => "Gerät startet nicht (Code 10)",
+        22 => "Deaktiviert (Code 22)",
+        28 => "Treiber fehlt (Code 28)",
+        43 => "Gerät hat Fehler gemeldet (Code 43)",
+        _ => $"Problem (Code {errorCode})"
+    };
+
     /// <summary>Ein Laufwerk als Text: Buchstabe und – falls vergeben – Name, z. B. „C: Windows11“ oder „F:“.</summary>
     /// <param name="volume">Das Laufwerk.</param>
     public static string VolumeText(VolumeInfo volume) =>
