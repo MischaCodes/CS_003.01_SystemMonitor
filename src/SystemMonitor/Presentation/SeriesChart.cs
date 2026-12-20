@@ -86,7 +86,7 @@ public sealed class SeriesChart : FrameworkElement
                 break;
             }
             dc.DrawRoundedRectangle(new SolidColorBrush(s.Color), null, new Rect(x, 8, 10, 10), 2, 2);
-            var name = Text(s.Name.Length > 22 ? s.Name[..21] + "…" : s.Name, 11);
+            var name = Text(s.Name.Length > 28 ? s.Name[..27] + "…" : s.Name, 11);
             dc.DrawText(name, new Point(x + 14, 6));
             x += 14 + name.Width + 14;
         }

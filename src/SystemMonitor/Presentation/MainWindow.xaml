@@ -313,8 +313,8 @@
                         <Border Grid.Column="1" Margin="3,0,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
                             <DockPanel>
                                 <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
-                                           Text="Signalverlauf (dBm je Suchlauf)"
-                                           ToolTip="Das Signal der stärksten Zugangspunkte über die letzten Suchläufe, das gewählte Netz dick. Am besten mit eingeschalteter Wiederholung: So werden Schwankungen und Funklöcher sichtbar. Lücken heißen: in diesem Lauf nicht gefunden."/>
+                                           Text="Signalverlauf (dBm, letzte 5 Minuten)"
+                                           ToolTip="Läuft von selbst, ohne Suche und ohne Klick: Der Zugangspunkt, mit dem dieser PC verbunden ist (●), wird jede Sekunde gemessen. Die anderen stärksten Netze kommen aus der letzten Suche und werden bis zu 95 Sekunden danach weitergeführt, am besten mit eingeschalteter Wiederholung. Das gewählte Netz ist dick. Schwankungen und Funklöcher werden so sichtbar."/>
                                 <ui:SeriesChart x:Name="WifiSignalChart" Height="150"/>
                             </DockPanel>
                         </Border>

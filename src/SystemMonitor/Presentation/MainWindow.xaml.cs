@@ -1114,6 +1114,7 @@ public partial class MainWindow : Window
             _connectedBssid = connectedWlan?.Bssid ?? "";
             UpdateWifiCharts();   // Markierung „verbunden“ nachziehen
         }
+        SampleSignalTimeline(connectedWlan);
         foreach (var rate in snapshot.Adapters)
         {
             var a = rate.Adapter;
@@ -1332,28 +1333,58 @@ public partial class MainWindow : Window
         WifiChannelChart.Show(_lastWifi, band, selected, _connectedBssid);
 
         // Signalverlauf: gewählter und verbundener Zugangspunkt immer, dazu die stärksten (höchstens 6 Linien).
-        var wanted = new List<WifiNetwork>();
-        void Add(WifiNetwork? n)
+        // Der verbundene Zugangspunkt läuft von Programmstart an mit, auch ohne Suche und ohne Auswahl.
+        var wanted = new List<(string Bssid, string Label, string ColorKey)>();
+        void Add(string bssid, string label, string colorKey)
         {
-            if (n is not null && wanted.All(w => w.Bssid != n.Bssid) && wanted.Count < 6)
+            if (bssid.Length > 0 && wanted.All(w => !string.Equals(w.Bssid, bssid, StringComparison.OrdinalIgnoreCase)) && wanted.Count < 6)
             {
-                wanted.Add(n);
+                wanted.Add((bssid, label, colorKey));
             }
         }
-        Add(_lastWifi.FirstOrDefault(n => n.Bssid == selected));
-        Add(_lastWifi.FirstOrDefault(n => string.Equals(n.Bssid, _connectedBssid, StringComparison.OrdinalIgnoreCase)));
+        static (string, string, string) Describe(WifiNetwork n) =>
+            (n.Bssid, (n.Ssid.Length > 0 ? n.Ssid : "(versteckt)") + " " + n.Band, n.Ssid + "|" + n.Band);
+        if (_lastWifi.FirstOrDefault(n => n.Bssid == selected) is { } chosen)
+        {
+            var (b, l, c) = Describe(chosen);
+            Add(b, l, c);
+        }
+        if (_connectedBssid.Length > 0)
+        {
+            var own = _lastWifi.FirstOrDefault(n => string.Equals(n.Bssid, _connectedBssid, StringComparison.OrdinalIgnoreCase));
+            var (b, l, c) = own is null ? (_connectedBssid, _connectedSsid, _connectedSsid + "|") : Describe(own);
+            Add(b, "● " + l, c);
+        }
         foreach (var n in _lastWifi.OrderByDescending(n => n.SignalDbm))
         {
-            Add(n);
+            var (b, l, c) = Describe(n);
+            Add(b, l, c);
         }
-        var series = wanted.Select(n => new ChartSeries(
-            (n.Ssid.Length > 0 ? n.Ssid : "(versteckt)") + " " + n.Band,
-            ChannelChart.ColorFor(n.Ssid + "|" + n.Band),
-            _wifiHistory.Series(n.Bssid).Select(v => (double?)v).ToList(),
-            n.Bssid == selected)).ToList();
+        var series = wanted.Select(w => new ChartSeries(
+            w.Label, ChannelChart.ColorFor(w.ColorKey), _signalTimeline.Series(w.Bssid),
+            string.Equals(w.Bssid, selected, StringComparison.OrdinalIgnoreCase))).ToList();
         WifiSignalChart.SetSeries(series, -100, -20, "dBm",
-            _wifiHistory.Runs < 2 ? "Der Verlauf braucht mindestens zwei Suchläufe – Wiederholung einschalten." : "",
-            _wifiHistory.Runs < 2 ? "älter" : Math.Min(_wifiHistory.Runs, ScanHistory.MaxRuns) == 2 ? "vor 1 Lauf" : $"vor {Math.Min(_wifiHistory.Runs, ScanHistory.MaxRuns) - 1} Läufen");
+            "Wartet auf Messwerte – der verbundene Zugangspunkt wird laufend gemessen, andere Netze nach einer Suche.",
+            _signalTimeline.StartLabel);
+    }
+
+    /// <summary>Signalverlauf in Sekunden, läuft ab Programmstart.</summary>
+    private readonly SignalTimeline _signalTimeline = new();
+
+    /// <summary>Nimmt eine Sekunde in den Signalverlauf auf und zeichnet ihn neu, wenn der Reiter sichtbar ist.</summary>
+    /// <param name="connected">Die aktuelle WLAN-Verbindung; null, wenn keine besteht.</param>
+    private void SampleSignalTimeline(WlanState? connected)
+    {
+        (string, int)? live = connected is { Bssid.Length: > 0 }
+            ? (connected.Bssid, SignalTimeline.DbmFromPercent(connected.SignalPercent))
+            : null;
+        _signalTimeline.Sample(
+            DateTime.Now, _wifiScanTime == default ? null : _wifiScanTime,
+            _lastWifi.Select(n => (n.Bssid, n.SignalDbm)), live);
+        if (WifiScannerTab.IsSelected)
+        {
+            UpdateWifiCharts();
+        }
     }
 
     /// <summary>Zeigt die Einzelheiten des angeklickten Bluetooth-Geräts.</summary>
