@@ -190,7 +190,12 @@
                             <DataGridTextColumn Header="Frei" Binding="{Binding Free}" Width="Auto"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock x:Name="UsbDriveEmpty" Grid.Row="2" Text="Kein USB-Laufwerk angeschlossen." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
+                    <DockPanel Grid.Row="2" Margin="0,4,0,0">
+                        <CheckBox x:Name="UsbShowAll" DockPanel.Dock="Right" Foreground="{StaticResource Fg}" Content="Hubs und Unterfunktionen anzeigen"
+                                  Checked="OnUsbShowAllChanged" Unchecked="OnUsbShowAllChanged"
+                                  ToolTip="Zeigt zusätzlich die Technik hinter den Geräten: Hubs, Controller, Verbundgeräte und einzelne Teilfunktionen."/>
+                        <TextBlock x:Name="UsbDriveEmpty" Text="Kein USB-Laufwerk angeschlossen." Foreground="{DynamicResource Muted}"/>
+                    </DockPanel>
                     <DataGrid x:Name="UsbGrid" Grid.Row="3" Margin="0,8,0,0" SelectionChanged="OnUsbSelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>

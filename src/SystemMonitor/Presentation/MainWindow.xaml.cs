@@ -47,6 +47,9 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, AdapterRow> _adapterById = new();
     private readonly ObservableCollection<UsbRow> _usbRows = new();
     private readonly UsbDriverReader _usbDriverReader = new();
+    /// <summary>Zuletzt gemeldete vollständige USB-Liste, damit der Schalter „alles anzeigen“ sofort wirkt.</summary>
+    private IReadOnlyList<UsbDevice> _lastUsbDevices = [];
+
     /// <summary>Zähler, damit eine späte Treiberantwort für ein schon abgewähltes Gerät verworfen wird.</summary>
     private int _usbDetailRequest;
     private readonly ObservableCollection<UsbDriveRow> _usbDriveRows = new();
@@ -1057,7 +1060,9 @@ public partial class MainWindow : Window
     /// <summary>Ersetzt die USB-Liste nur, wenn sich die Geräte tatsächlich geändert haben (kein Flackern).</summary>
     private void ApplyUsb(IReadOnlyList<UsbDevice> devices)
     {
-        var rows = devices.OrderBy(d => d.Name).Select(d => new UsbRow(d)).ToList();
+        _lastUsbDevices = devices;
+        var visible = UsbShowAll.IsChecked == true ? devices : UsbFilter.RealDevices(devices);
+        var rows = visible.OrderBy(d => d.Name).Select(d => new UsbRow(d)).ToList();
         if (_usbRows.Select(r => (r.Id, r.State)).SequenceEqual(rows.Select(r => (r.Id, r.State))))
         {
             return;
@@ -1070,6 +1075,9 @@ public partial class MainWindow : Window
         }
         UsbGrid.SelectedItem = _usbRows.FirstOrDefault(r => r.Id == selectedId);
     }
+
+    /// <summary>Schalter „Hubs und Unterfunktionen anzeigen“ wurde umgelegt: Liste sofort neu aufbauen.</summary>
+    private void OnUsbShowAllChanged(object sender, RoutedEventArgs e) => ApplyUsb(_lastUsbDevices);
 
     /// <summary>Eine Zeile der Geräteliste im USB-Reiter: das Gerät samt lesbarer Art und lesbarem Zustand.</summary>
     private sealed class UsbRow(UsbDevice device)
