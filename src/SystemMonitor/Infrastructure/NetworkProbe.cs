@@ -45,6 +45,10 @@ public sealed partial class NetworkProbe
             var gateway = props.GatewayAddresses
                 .FirstOrDefault(g => g.Address.AddressFamily == AddressFamily.InterNetwork)?.Address.ToString() ?? "";
             var up = nic.OperationalStatus == OperationalStatus.Up;
+            // DNS-Server des Adapters; die alten „site-local“-Platzhalter (fec0:0:0:ffff::…) legt Windows für IPv6 an und sind keine echten Server.
+            var dns = string.Join(", ", props.DnsAddresses
+                .Where(a => !a.ToString().StartsWith("fec0:", StringComparison.OrdinalIgnoreCase))
+                .Select(a => a.ToString()));
 
             // Die Zähler sind bei getrennten Adaptern oft nicht lesbar; dann gilt 0.
             long received = 0, sent = 0;
@@ -60,7 +64,7 @@ public sealed partial class NetworkProbe
             }
 
             list.Add(new AdapterSnapshot(nic.Id, nic.Name, KindText(nic.NetworkInterfaceType), up,
-                nic.Speed, received, sent, ipv4, gateway));
+                nic.Speed, received, sent, ipv4, gateway, dns));
         }
         return list;
     }

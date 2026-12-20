@@ -252,7 +252,7 @@ public static class Descriptions
     public static readonly IReadOnlyDictionary<string, string> EventColumns = new Dictionary<string, string>
     {
         ["Zeit"] = "Wann das Ereignis eingetreten ist (Tag.Monat. Stunde:Minute:Sekunde).",
-        ["Bereich"] = "Woher das Ereignis stammt: WLAN, Netzwerk, USB, Bluetooth, WLAN-Scan und Bluetooth-Scan (Funde der Scanner), Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
+        ["Bereich"] = "Woher das Ereignis stammt (oben nach Bereich filterbar): WLAN, Netzwerk, USB, Bluetooth, WLAN-Scan und Bluetooth-Scan (Funde der Scanner), Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
         ["OSI-Schicht"] = "Ebene des Netzwerks, auf der das Problem liegt: PhysicalLink = Funk/Verbindung zum Router (Schicht 1–2), " +
             "Network = IP-Erreichbarkeit (Schicht 3), Application = DNS (Schicht 7), None = kein Netzwerkbezug.",
         ["Ereignis"] = "Beschreibung dessen, was passiert ist."

@@ -143,6 +143,7 @@
                 <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <!-- Diagnose nach OSI-Schichten, unterste fehlerhafte Schicht = Ursache. -->
@@ -154,7 +155,23 @@
                             <TextBlock x:Name="ApplicationText" Margin="0,2,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
-                    <DataGrid x:Name="AdapterGrid" Grid.Row="1">
+                    <!-- Antwortzeit-Verlauf zu Router und Internet mit Paketverlust; öffentliche IP nur auf Knopfdruck. -->
+                    <Border Grid.Row="1" Margin="0,0,0,8" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                <Button x:Name="PublicIpButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Margin="8,0,0,0"
+                                        Content="Öffentliche IP abfragen" Click="OnPublicIpClick"
+                                        ToolTip="Zeigt die IP-Adresse, unter der dieser Anschluss im Internet auftritt. Dazu geht eine Anfrage an den Fremddienst api.ipify.org (ohne weitere Angaben). Das geschieht nur auf Knopfdruck."/>
+                                <TextBlock x:Name="PublicIpText" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
+                                           Text="Öffentliche IP: nicht abgefragt"/>
+                                <TextBlock Text="Antwortzeit zu Router und Internet" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           ToolTip="Jede Linie zeigt die Antwortzeit (Ping) in Millisekunden, etwa alle 2 Sekunden gemessen. Eine Lücke heißt: keine Antwort (Paket verloren). Router = Schicht 3 im eigenen Netz, Internet = 1.1.1.1. Ist schon der Router langsam, liegt es am Funk oder am Router; ist nur das Internet langsam, am Anschluss."/>
+                            </DockPanel>
+                            <TextBlock x:Name="PingSummaryText" DockPanel.Dock="Top" Margin="0,0,0,4" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+                            <ui:SeriesChart x:Name="PingChart" Height="130"/>
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="AdapterGrid" Grid.Row="2">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Adapter" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
@@ -373,6 +390,15 @@
                                 Click="OnLoadWindowsLogClick"/>
                         <Button Style="{StaticResource FlatButton}" Content="Protokolldatei öffnen"
                                 Click="OnOpenLogClick"/>
+                        <TextBlock Text="Bereich:" Margin="16,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                        <ComboBox x:Name="EventSourceBox" Width="150" IsEditable="False" SelectionChanged="OnEventFilterChanged"
+                                  ToolTip="Zeigt nur Ereignisse eines Bereichs, z. B. nur „WLAN“ oder „USB“."/>
+                        <TextBlock Text="Suche:" Margin="12,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                        <TextBox x:Name="EventSearchBox" Width="200" VerticalAlignment="Center" TextChanged="OnEventFilterChanged"
+                                 Background="White" Foreground="Black" CaretBrush="Black"
+                                 ToolTip="Filtert nach Wörtern im Ereignis. Mehrere Wörter: Jedes muss vorkommen, Groß- und Kleinschreibung egal. Beispiel: „verloren wlan“."/>
+                        <Button Style="{StaticResource FlatButton}" Content="Filter zurücksetzen" Click="OnEventFilterResetClick"/>
+                        <TextBlock x:Name="EventCountText" Margin="4,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
                     </StackPanel>
                     <DataGrid x:Name="EventGrid" Grid.Row="1">
                         <DataGrid.Columns>

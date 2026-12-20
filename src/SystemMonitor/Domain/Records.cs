@@ -52,7 +52,7 @@ public sealed record WlanState(string InterfaceName, bool Connected, string Ssid
 /// <summary>Momentaufnahme eines Netzwerkadapters; Byte-Zähler sind seit Windows-Start aufsummiert.</summary>
 public sealed record AdapterSnapshot(
     string Id, string Name, string Kind, bool IsUp, long SpeedBitsPerSecond,
-    long BytesReceived, long BytesSent, string Address, string Gateway);
+    long BytesReceived, long BytesSent, string Address, string Gateway, string Dns = "");
 
 /// <summary>Ergebnis eines Ping-Versuchs (Schicht 3 des OSI-Modells: IP-Erreichbarkeit).</summary>
 public sealed record PingResult(string Target, bool Success, long RoundTripMs);

@@ -118,6 +118,11 @@ public partial class MainWindow : Window
         WifiBandBox.SelectedIndex = 0;
         BluetoothScanGrid.ItemsSource = _bluetoothScanRows;
         EventGrid.ItemsSource = _events;
+        _eventView = System.Windows.Data.CollectionViewSource.GetDefaultView(_events);
+        _eventView.Filter = o => o is MonitorEvent e
+            && EventFilter.Matches(e, EventSourceBox.SelectedItem as string, EventSearchBox.Text);
+        EventSourceBox.Items.Add(EventFilter.AllSources);
+        EventSourceBox.SelectedIndex = 0;
 
         // Erklärtexte (Tooltips) für die festen Reiter und die Spaltenüberschriften der festen Tabellen.
         NetworkTab.ToolTip = Tip(Descriptions.NetworkTab);
@@ -1065,6 +1070,40 @@ public partial class MainWindow : Window
 
     // ---- Netzwerk --------------------------------------------------------------------------------
 
+    /// <summary>Antwortzeiten der letzten Pings zu Router und Internet; jede neue Messung kommt genau einmal hinein.</summary>
+    private readonly PingHistory _gatewayHistory = new();
+    private readonly PingHistory _internetHistory = new();
+    private PingResult? _lastGatewayPing;
+    private PingResult? _lastInternetPing;
+
+    private static readonly System.Windows.Media.Color RouterColor = System.Windows.Media.Color.FromRgb(0x35, 0xC2, 0xB5);
+    private static readonly System.Windows.Media.Color InternetColor = System.Windows.Media.Color.FromRgb(0xFF, 0x9F, 0x43);
+
+    /// <summary>Zeichnet den Antwortzeit-Verlauf neu und fasst Schwankung und Verlust in Worten zusammen.</summary>
+    private void UpdatePingChart()
+    {
+        var largest = new[] { _gatewayHistory.Max, _internetHistory.Max }.Max();
+        PingChart.SetSeries(
+            [
+                new ChartSeries("Router", RouterColor, _gatewayHistory.Values),
+                new ChartSeries("Internet (1.1.1.1)", InternetColor, _internetHistory.Values)
+            ],
+            0, PingHistory.AxisMax(largest), "ms", "Noch keine Messwerte.", "älter", "jetzt");
+        PingSummaryText.Text = $"Router: {_gatewayHistory.Summary()}   ·   Internet: {_internetHistory.Summary()}";
+    }
+
+    /// <summary>Fragt auf Knopfdruck die öffentliche IP-Adresse ab (Anfrage an einen Fremddienst).</summary>
+    private async void OnPublicIpClick(object sender, RoutedEventArgs e)
+    {
+        PublicIpButton.IsEnabled = false;
+        PublicIpText.Text = "Öffentliche IP: Anfrage an api.ipify.org läuft ...";
+        var ip = await Task.Run(() => new PublicIpClient().ReadAsync());
+        PublicIpText.Text = ip is null
+            ? "Öffentliche IP: nicht ermittelbar (kein Internet oder Dienst nicht erreichbar)"
+            : $"Öffentliche IP: {ip} (Stand {DateTime.Now:HH:mm:ss})";
+        PublicIpButton.IsEnabled = true;
+    }
+
     /// <summary>Aktualisiert Adaptertabelle und OSI-Diagnose.</summary>
     private void ApplyNetwork(NetworkSnapshot snapshot)
     {
@@ -1089,6 +1128,24 @@ public partial class MainWindow : Window
             row.Down = Formatter.Rate(rate.DownBytesPerSecond);
             row.Up = Formatter.Rate(rate.UpBytesPerSecond);
             row.Address = a.Address;
+        }
+
+        var pingChanged = false;
+        if (!ReferenceEquals(snapshot.Gateway, _lastGatewayPing))
+        {
+            _lastGatewayPing = snapshot.Gateway;
+            _gatewayHistory.Add(snapshot.Gateway);
+            pingChanged = true;
+        }
+        if (!ReferenceEquals(snapshot.Internet, _lastInternetPing))
+        {
+            _lastInternetPing = snapshot.Internet;
+            _internetHistory.Add(snapshot.Internet);
+            pingChanged = true;
+        }
+        if (pingChanged)
+        {
+            UpdatePingChart();
         }
 
         var report = NetworkDiagnosis.Evaluate(snapshot);
@@ -1583,14 +1640,56 @@ public partial class MainWindow : Window
 
     // ---- Ereignisse ------------------------------------------------------------------------------
 
+    /// <summary>Sicht auf die Ereignisliste mit Bereichs- und Textfilter.</summary>
+    private System.ComponentModel.ICollectionView _eventView = null!;
+
+    /// <summary>Filter geändert: Liste neu filtern und die Anzahl anzeigen.</summary>
+    private void OnEventFilterChanged(object sender, EventArgs e)
+    {
+        if (_eventView is null)
+        {
+            return;   // während des Aufbaus des Fensters
+        }
+        _eventView.Refresh();
+        UpdateEventCount();
+    }
+
+    /// <summary>Setzt Bereich und Suchtext zurück.</summary>
+    private void OnEventFilterResetClick(object sender, RoutedEventArgs e)
+    {
+        EventSearchBox.Text = "";
+        EventSourceBox.SelectedIndex = 0;
+    }
+
+    /// <summary>Zeigt „x von y Ereignissen“, wenn ein Filter aktiv ist.</summary>
+    private void UpdateEventCount()
+    {
+        var shown = _eventView.Cast<object>().Count();
+        EventCountText.Text = shown == _events.Count ? $"{_events.Count} Ereignisse" : $"{shown} von {_events.Count} Ereignissen";
+    }
+
     /// <summary>Fügt ein Ereignis oben in die Liste ein und begrenzt die Listenlänge.</summary>
     private void AddEvent(MonitorEvent evt)
     {
+        // Neue Bereiche (z. B. erstes „WLAN-Scan“) kommen alphabetisch in die Auswahl.
+        if (!EventSourceBox.Items.Contains(evt.Source))
+        {
+            var selected = EventSourceBox.SelectedItem;
+            var sources = EventSourceBox.Items.Cast<string>().Skip(1).Append(evt.Source).OrderBy(s => s, StringComparer.CurrentCultureIgnoreCase).ToList();
+            EventSourceBox.Items.Clear();
+            EventSourceBox.Items.Add(EventFilter.AllSources);
+            foreach (var s in sources)
+            {
+                EventSourceBox.Items.Add(s);
+            }
+            EventSourceBox.SelectedItem = selected;
+        }
         _events.Insert(0, evt);
         while (_events.Count > MaxEvents)
         {
             _events.RemoveAt(_events.Count - 1);
         }
+        UpdateEventCount();
     }
 
     /// <summary>

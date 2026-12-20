@@ -17,6 +17,14 @@ public sealed record DiagnosisReport(string Link, string Network, string Applica
 /// </summary>
 public static class NetworkDiagnosis
 {
+    /// <summary>Zusatz „ (Server: a, b)“ vom ersten aktiven Adapter mit Router; leer, wenn keine Server bekannt sind.</summary>
+    private static string DnsServers(NetworkSnapshot snapshot)
+    {
+        var dns = snapshot.Adapters.Select(r => r.Adapter)
+            .FirstOrDefault(a => a.IsUp && a.Gateway.Length > 0 && a.Dns.Length > 0)?.Dns ?? "";
+        return dns.Length > 0 ? $" (Server: {dns})" : "";
+    }
+
     /// <summary>Zusatz „, Zugangspunkt AA:BB:… (Hersteller)“; leer, wenn die Adresse nicht bekannt ist.</summary>
     private static string AccessPoint(WlanState wlan)
     {
@@ -50,7 +58,7 @@ public static class NetworkDiagnosis
         var application = snapshot.DnsOk switch
         {
             null => "DNS: wird gemessen …",
-            true => "DNS: Namensauflösung funktioniert",
+            true => "DNS: Namensauflösung funktioniert" + DnsServers(snapshot),
             false => "DNS: Namensauflösung FEHLGESCHLAGEN"
         };
 
