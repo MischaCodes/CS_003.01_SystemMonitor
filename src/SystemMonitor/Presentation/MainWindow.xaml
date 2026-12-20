@@ -257,8 +257,10 @@
                             <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
                             <DataGridTextColumn Header="Kanal" Binding="{Binding Channel}" Width="Auto"/>
                             <DataGridTextColumn Header="Band" Binding="{Binding Band}" Width="Auto"/>
+                            <DataGridTextColumn Header="Breite" Binding="{Binding Width}" Width="Auto"/>
                             <DataGridTextColumn Header="Standard" Binding="{Binding Standard}" Width="*"/>
                             <DataGridTextColumn Header="Sicherheit" Binding="{Binding Security}" Width="*"/>
+                            <DataGridTextColumn Header="Auslastung" Binding="{Binding Load}" Width="Auto"/>
                             <DataGridTextColumn Header="Adresse (BSSID)" Binding="{Binding Bssid}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -288,7 +290,9 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
-                            <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
+                            <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="Auto"/>
+                            <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
+                            <DataGridTextColumn Header="Klasse" Binding="{Binding Class}" Width="*"/>
                             <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="*"/>
                             <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
                         </DataGrid.Columns>

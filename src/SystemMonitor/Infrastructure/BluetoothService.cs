@@ -1,6 +1,8 @@
 using SystemMonitor.Domain;
 using Windows.Devices.Enumeration;
 using WinBt = Windows.Devices.Bluetooth;
+using WinAdv = Windows.Devices.Bluetooth.Advertisement;
+using Windows.Storage.Streams;
 using Windows.Devices.Radios;
 
 namespace SystemMonitor.Infrastructure;
@@ -26,9 +28,10 @@ public sealed class BluetoothService
     private const string KeyMaker = "System.Devices.Aep.Manufacturer";
     private const string KeyModel = "System.Devices.Aep.ModelName";
     private const string KeyMajorClass = "System.Devices.Aep.Bluetooth.Cod.Major";
+    private const string KeyAppearance = "System.Devices.Aep.Bluetooth.Le.Appearance.Category";
 
     private static readonly string[] Properties =
-        [KeyAddress, KeyConnected, KeyPaired, KeySignal, KeyCanPair, KeyConnectable, KeyMaker, KeyModel, KeyMajorClass];
+        [KeyAddress, KeyConnected, KeyPaired, KeySignal, KeyCanPair, KeyConnectable, KeyMaker, KeyModel, KeyMajorClass, KeyAppearance];
 
     /// <summary>Abfrage „Bluetooth, klassisch oder Low Energy“.</summary>
     private static readonly string AnyBluetooth =
@@ -132,9 +135,32 @@ public sealed class BluetoothService
             }
         };
 
+        // Parallel die Funkpakete der Low-Energy-Geräte mithören: daraus kommen Hersteller, Dienste, Sendeleistung usw.
+        var adverts = new Dictionary<ulong, AdvertCollector>();
+        var advWatcher = new WinAdv.BluetoothLEAdvertisementWatcher { ScanningMode = WinAdv.BluetoothLEScanningMode.Active };
+        advWatcher.Received += (_, e) =>
+        {
+            lock (gate)
+            {
+                if (!adverts.TryGetValue(e.BluetoothAddress, out var collector))
+                {
+                    adverts[e.BluetoothAddress] = collector = new AdvertCollector();
+                }
+                collector.Add(e);
+            }
+        };
+
         try
         {
             watcher.Start();
+            try
+            {
+                advWatcher.Start();
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                // Ohne Funkmodul oder Berechtigung fehlen nur die Zusatzangaben; die Geräteliste gibt es trotzdem.
+            }
             await Task.Delay(duration, token);
         }
         catch (OperationCanceledException)
@@ -147,6 +173,10 @@ public sealed class BluetoothService
             {
                 watcher.Stop();
             }
+            if (advWatcher.Status == WinAdv.BluetoothLEAdvertisementWatcherStatus.Started)
+            {
+                advWatcher.Stop();
+            }
         }
 
         lock (gate)
@@ -155,8 +185,104 @@ public sealed class BluetoothService
                 .Select(f => ToDevice(f.Key, f.Value.Name, f.Value.Props))
                 .OfType<BluetoothDevice>()
                 .ToList();
-            return Merge(devices).OrderByDescending(d => d.SignalDbm ?? int.MinValue).ThenBy(d => d.Name).ToList();
+            var merged = Merge(devices).Select(d => AttachAdvert(d, adverts)).ToList();
+            return merged.OrderByDescending(d => d.SignalDbm ?? int.MinValue).ThenBy(d => d.Name).ToList();
         }
+    }
+
+    /// <summary>Hängt dem Low-Energy-Gerät die mitgehörten Sendedaten an; fehlt ein Name oder Hersteller, werden sie daraus ergänzt.</summary>
+    private static BluetoothDevice AttachAdvert(BluetoothDevice device, Dictionary<ulong, AdvertCollector> adverts)
+    {
+        if (device.Kind != "Low Energy" || !TryParseAddress(device.Address, out var address) || !adverts.TryGetValue(address, out var collector))
+        {
+            return device;
+        }
+        var advert = collector.Build();
+        return device with
+        {
+            Name = device.Name.Length > 0 ? device.Name : advert.LocalName,
+            Maker = device.Maker.Length > 0 ? device.Maker : advert.Maker,
+            Advert = advert
+        };
+    }
+
+    /// <summary>Wandelt „AA:BB:CC:DD:EE:FF“ zurück in die Zahl, mit der Windows Adressen führt.</summary>
+    private static bool TryParseAddress(string text, out ulong address) =>
+        ulong.TryParse(text.Replace(":", ""), System.Globalization.NumberStyles.HexNumber, null, out address);
+
+    /// <summary>Sammelt alle Sendepakete eines Geräts während der Suche und fasst sie zu einer Angabe zusammen.</summary>
+    private sealed class AdvertCollector
+    {
+        private int _packets;
+        private int _rssiMin = int.MaxValue;
+        private int _rssiMax = int.MinValue;
+        private int? _txPower;
+        private string _addressType = "";
+        private string _localName = "";
+        private int? _companyId;
+        private string _manufacturerData = "";
+        private string _beacon = "";
+        private readonly SortedSet<string> _services = new();
+        private readonly SortedSet<string> _types = new();
+
+        public void Add(WinAdv.BluetoothLEAdvertisementReceivedEventArgs e)
+        {
+            _packets++;
+            _rssiMin = Math.Min(_rssiMin, e.RawSignalStrengthInDBm);
+            _rssiMax = Math.Max(_rssiMax, e.RawSignalStrengthInDBm);
+            _txPower ??= e.TransmitPowerLevelInDBm;
+            if (_addressType.Length == 0)
+            {
+                _addressType = e.BluetoothAddressType switch
+                {
+                    WinBt.BluetoothAddressType.Public => "Öffentlich",
+                    WinBt.BluetoothAddressType.Random => "Zufällig",
+                    _ => ""
+                };
+            }
+            if (_localName.Length == 0)
+            {
+                _localName = e.Advertisement.LocalName ?? "";
+            }
+            _types.Add(e.AdvertisementType switch
+            {
+                WinAdv.BluetoothLEAdvertisementType.ConnectableUndirected => "verbindbar",
+                WinAdv.BluetoothLEAdvertisementType.ConnectableDirected => "verbindbar (gezielt an ein Gerät)",
+                WinAdv.BluetoothLEAdvertisementType.ScannableUndirected => "nur abfragbar",
+                WinAdv.BluetoothLEAdvertisementType.NonConnectableUndirected => "nicht verbindbar (Bake)",
+                WinAdv.BluetoothLEAdvertisementType.ScanResponse => "Antwort auf Abfrage",
+                _ => "erweitert"
+            });
+            foreach (var uuid in e.Advertisement.ServiceUuids)
+            {
+                var name = BluetoothNames.Service(uuid);
+                _services.Add(name);
+                if (name == "Eddystone-Bake")
+                {
+                    _beacon = "Eddystone";
+                }
+            }
+            foreach (var section in e.Advertisement.ManufacturerData)
+            {
+                _companyId ??= section.CompanyId;
+                if (_manufacturerData.Length == 0)
+                {
+                    var bytes = new byte[section.Data.Length];
+                    DataReader.FromBuffer(section.Data).ReadBytes(bytes);
+                    _manufacturerData = Convert.ToHexString(bytes.Take(16).ToArray()) + (bytes.Length > 16 ? " …" : "");
+                    // Apple-Bake: Typ 0x02, Länge 0x15 am Anfang der Herstellerdaten.
+                    if (section.CompanyId == 0x004C && bytes.Length >= 2 && bytes[0] == 0x02 && bytes[1] == 0x15)
+                    {
+                        _beacon = "iBeacon";
+                    }
+                }
+            }
+        }
+
+        public BluetoothAdvert Build() => new(
+            _addressType, _txPower, _packets, _rssiMin, _rssiMax, _companyId,
+            _companyId is { } id ? BluetoothNames.Company(id) : "",
+            _services.ToList(), string.Join(", ", _types), _localName, _beacon, _manufacturerData);
     }
 
     /// <summary>Zustand des Bluetooth-Funkmoduls als Text („Ein“, „Aus“ oder „nicht vorhanden“).</summary>
@@ -197,7 +323,8 @@ public sealed class BluetoothService
             props.GetValueOrDefault(KeyConnected) is true,
             kind,
             signal,
-            props.GetValueOrDefault(KeyMajorClass) is { } major ? Wireless.BluetoothClass(ToInt(major)) : "",
+            props.GetValueOrDefault(KeyMajorClass) is { } major ? Wireless.BluetoothClass(ToInt(major))
+                : props.GetValueOrDefault(KeyAppearance) is { } appearance ? BluetoothNames.Appearance(ToInt(appearance)) : "",
             props.GetValueOrDefault(KeyMaker) as string ?? "",
             props.GetValueOrDefault(KeyModel) as string ?? "",
             props.GetValueOrDefault(KeyCanPair) as bool?,

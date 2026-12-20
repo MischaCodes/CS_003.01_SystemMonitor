@@ -781,13 +781,51 @@ public sealed class MonitorService : IDisposable
 
     /// <summary>Sucht WLAN-Netze in der Umgebung (dauert etwa 4 Sekunden), stärkste zuerst.</summary>
     /// <param name="token">Zum Abbrechen.</param>
-    public Task<List<WifiNetwork>> ScanWifiAsync(CancellationToken token = default) => _wifiScanner.ScanAsync(token);
+    public async Task<List<WifiNetwork>> ScanWifiAsync(CancellationToken token = default)
+    {
+        var result = await _wifiScanner.ScanAsync(token);
+        LogScan("WLAN-Scan", ScanChanges.Wifi(_lastWifiScan, result), result.Count);
+        if (result.Count > 0)
+        {
+            _lastWifiScan = result;   // Ein leerer Lauf (WLAN aus) soll nicht alles als „verschwunden“ gelten lassen.
+        }
+        return result;
+    }
+
+    /// <summary>Ergebnis der letzten WLAN-Suche; Vergleichsbasis für „neu gefunden“ und „nicht mehr gefunden“.</summary>
+    private IReadOnlyList<WifiNetwork>? _lastWifiScan;
+
+    /// <summary>Ergebnis der letzten Bluetooth-Suche; Vergleichsbasis wie bei WLAN.</summary>
+    private IReadOnlyList<BluetoothDevice>? _lastBluetoothScan;
+
+    /// <summary>
+    /// Schreibt die Ergebnisse eines Suchlaufs ins Ereignisprotokoll. Bei einem leeren Ergebnis nur die Zusammenfassung,
+    /// damit ein ausgeschaltetes Funkmodul keine Meldungen „alles verschwunden“ erzeugt.
+    /// </summary>
+    /// <param name="source">Bereich im Protokoll.</param>
+    /// <param name="texts">Zusammenfassung zuerst, danach die einzelnen Funde.</param>
+    /// <param name="found">Anzahl der Funde im Lauf.</param>
+    private void LogScan(string source, List<string> texts, int found)
+    {
+        foreach (var text in found == 0 ? texts.Take(1) : texts)
+        {
+            Raise(source, OsiLayer.None, text);
+        }
+    }
 
     /// <summary>Sucht die angegebene Zeit lang Bluetooth-Geräte in der Umgebung, stärkstes Signal zuerst.</summary>
     /// <param name="duration">Dauer der Suche.</param>
     /// <param name="token">Zum Abbrechen.</param>
-    public Task<List<BluetoothDevice>> ScanBluetoothNearbyAsync(TimeSpan duration, CancellationToken token = default) =>
-        _bluetooth.ScanAsync(duration, token);
+    public async Task<List<BluetoothDevice>> ScanBluetoothNearbyAsync(TimeSpan duration, CancellationToken token = default)
+    {
+        var result = await _bluetooth.ScanAsync(duration, token);
+        LogScan("Bluetooth-Scan", ScanChanges.Bluetooth(_lastBluetoothScan, result), result.Count);
+        if (result.Count > 0)
+        {
+            _lastBluetoothScan = result;
+        }
+        return result;
+    }
 
     // ---- Hilfsmethoden ---------------------------------------------------------------------------
 

@@ -1166,10 +1166,12 @@ public partial class MainWindow : Window
     private sealed record BluetoothRow(string Name, string State, string Kind, string Address);
 
     /// <summary>Eine Zeile der WLAN-Suche (Signal als Text, z. B. „-53 dBm (86 %)“).</summary>
-    private sealed record WifiRow(string Ssid, string Signal, int Channel, string Band, string Standard, string Security, string Bssid, WifiNetwork Source);
+    private sealed record WifiRow(
+        string Ssid, string Signal, int Channel, string Band, string Width, string Standard, string Security, string Load, string Bssid, WifiNetwork Source);
 
     /// <summary>Eine Zeile der Bluetooth-Suche.</summary>
-    private sealed record BluetoothScanRow(string Name, string Signal, string Kind, string State, string Address, BluetoothDevice Source);
+    private sealed record BluetoothScanRow(
+        string Name, string Signal, string Kind, string Maker, string Class, string State, string Address, BluetoothDevice Source);
 
     /// <summary>Text, wenn ein Gerät keinen Namen sendet.</summary>
     private const string NoName = "(ohne Namen)";
@@ -1241,7 +1243,11 @@ public partial class MainWindow : Window
                 _wifiRows.Add(new WifiRow(
                     n.Ssid.Length > 0 ? n.Ssid : "(versteckt)",
                     $"{n.SignalDbm} dBm ({n.SignalPercent} %)",
-                    n.Channel, n.Band, n.Standard, n.Security, n.Bssid, n));
+                    n.Channel, n.Band,
+                    n.Extra is { ChannelWidthMhz: > 0 } width ? $"{width.ChannelWidthMhz} MHz" : "–",
+                    n.Standard, n.Security,
+                    n.Extra is { Stations: { } stations } load ? $"{stations} Geräte" + (load.UtilizationPercent is { } percent ? $", {percent} %" : "") : "–",
+                    n.Bssid, n));
             }
             var names = networks.Select(n => n.Ssid).Distinct().Count();
             WifiScanStatus.Text = networks.Count == 0
@@ -1273,6 +1279,8 @@ public partial class MainWindow : Window
                     d.Name.Length > 0 ? d.Name : NoName,
                     d.SignalDbm is { } dbm ? $"{dbm} dBm" : "–",
                     d.Kind,
+                    d.Maker.Length > 0 ? d.Maker : d.Advert?.CompanyId is { } id ? BluetoothNames.CompanyHex(id) : "–",
+                    d.DeviceClass.Length > 0 ? d.DeviceClass.Split(" (")[0] : "–",
                     d.Connected ? "Verbunden" : d.Paired ? "Gekoppelt" : "Nicht gekoppelt",
                     d.Address, d));
             }

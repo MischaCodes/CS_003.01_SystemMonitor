@@ -12,9 +12,10 @@ namespace SystemMonitor.Domain;
 /// <param name="FrequencyMhz">Mittenfrequenz in MHz.</param>
 /// <param name="BeaconMs">Abstand der Kennungssignale des Zugangspunkts in Millisekunden (meist 100).</param>
 /// <param name="Uptime">Laufzeit des Zugangspunkts seit seinem letzten Start laut dessen Zeitzähler; null, wenn unbekannt.</param>
+/// <param name="Extra">Weitere Angaben aus den Kennungsdaten des Zugangspunkts (Breite, Auslastung, Verfahren ...); null, wenn nicht lesbar.</param>
 public sealed record WifiNetwork(
     string Ssid, string Bssid, int Channel, string Band, int SignalDbm, int SignalPercent, string Standard, string Security,
-    int FrequencyMhz = 0, int BeaconMs = 0, TimeSpan? Uptime = null);
+    int FrequencyMhz = 0, int BeaconMs = 0, TimeSpan? Uptime = null, WifiExtras? Extra = null);
 
 /// <summary>Ein Bluetooth-Gerät, gekoppelt oder in der Umgebung gefunden.</summary>
 /// <param name="Address">Bluetooth-Adresse, z. B. „AA:BB:CC:DD:EE:FF“; sie bleibt für das Gerät gleich.</param>
@@ -28,9 +29,28 @@ public sealed record WifiNetwork(
 /// <param name="Model">Modellname, falls das Gerät ihn meldet.</param>
 /// <param name="CanPair">Ob sich das Gerät koppeln lässt; null, wenn unbekannt.</param>
 /// <param name="Connectable">Ob ein Low-Energy-Gerät gerade Verbindungen annimmt; null, wenn unbekannt.</param>
+/// <param name="Advert">Was das Gerät beim Suchen gesendet hat (nur Low Energy); null, wenn nichts empfangen wurde.</param>
 public sealed record BluetoothDevice(
     string Address, string Name, bool Paired, bool Connected, string Kind, int? SignalDbm,
-    string DeviceClass = "", string Maker = "", string Model = "", bool? CanPair = null, bool? Connectable = null);
+    string DeviceClass = "", string Maker = "", string Model = "", bool? CanPair = null, bool? Connectable = null,
+    BluetoothAdvert? Advert = null);
+
+/// <summary>Was ein Low-Energy-Gerät bei der Suche per Funk ausgesendet hat.</summary>
+/// <param name="AddressType">„Öffentlich“ (feste Adresse) oder „Zufällig“ (kann wechseln); leer, wenn unbekannt.</param>
+/// <param name="TxPowerDbm">Vom Gerät angegebene Sendeleistung in dBm; null, wenn nicht angegeben.</param>
+/// <param name="Packets">Anzahl der empfangenen Sendepakete während der Suche (mehr = sendet häufiger oder ist näher).</param>
+/// <param name="RssiMin">Schwächstes empfangenes Signal in dBm.</param>
+/// <param name="RssiMax">Stärkstes empfangenes Signal in dBm.</param>
+/// <param name="CompanyId">Hersteller-Kennung laut Bluetooth SIG; null, wenn keine gesendet wurde.</param>
+/// <param name="Maker">Name des Herstellers zur Kennung; leer, wenn die Kennung nicht in der Liste steht.</param>
+/// <param name="Services">Angebotene Dienste (z. B. „Akku“, „Eingabegerät (HID)“).</param>
+/// <param name="AdvertType">Sendeart, z. B. „verbindbar“ oder „nicht verbindbar (Beacon)“.</param>
+/// <param name="LocalName">Name aus dem Sendepaket; leer, wenn keiner gesendet wurde.</param>
+/// <param name="Beacon">„iBeacon“ oder „Eddystone“, wenn das Gerät als Bake sendet.</param>
+/// <param name="ManufacturerData">Herstellerdaten als Hexfolge (gekürzt); leer, wenn keine gesendet wurden.</param>
+public sealed record BluetoothAdvert(
+    string AddressType, int? TxPowerDbm, int Packets, int RssiMin, int RssiMax, int? CompanyId, string Maker,
+    IReadOnlyList<string> Services, string AdvertType, string LocalName, string Beacon, string ManufacturerData);
 
 /// <summary>Stand von Bluetooth: Funkmodul und gekoppelte Geräte.</summary>
 /// <param name="Radio">Zustand des Funkmoduls, z. B. „Ein“, „Aus“ oder „nicht vorhanden“.</param>

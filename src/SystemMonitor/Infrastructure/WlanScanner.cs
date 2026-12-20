@@ -50,6 +50,8 @@ public sealed class WlanScanner : IDisposable
     private const int BssOffsetBeacon = 66;
     private const int BssOffsetTimestamp = 72;
     private const int BssOffsetFrequency = 92;
+    private const int BssOffsetIeOffset = 352;
+    private const int BssOffsetIeSize = 356;
 
     // Aufbau von WLAN_AVAILABLE_NETWORK (Größe 628 Byte): Profilname (512) vor der SSID.
     private const int NetEntrySize = 628;
@@ -158,7 +160,8 @@ public sealed class WlanScanner : IDisposable
                     security.GetValueOrDefault(ssid, "unbekannt"),
                     (int)(frequency / 1000),
                     (ushort)Marshal.ReadInt16(entry, BssOffsetBeacon),
-                    Uptime(Marshal.ReadInt64(entry, BssOffsetTimestamp))));
+                    Uptime(Marshal.ReadInt64(entry, BssOffsetTimestamp)),
+                    ReadExtras(entry)));
             }
         }
         finally
@@ -166,6 +169,20 @@ public sealed class WlanScanner : IDisposable
             WlanFreeMemory(list);
         }
         return result;
+    }
+
+    /// <summary>Liest den Block der Kennungsdaten (Information Elements), der hinter dem Eintrag steht, und wertet ihn aus.</summary>
+    private static WifiExtras? ReadExtras(IntPtr entry)
+    {
+        var offset = Marshal.ReadInt32(entry, BssOffsetIeOffset);
+        var size = Marshal.ReadInt32(entry, BssOffsetIeSize);
+        if (offset <= 0 || size <= 0 || size > 8192)
+        {
+            return null;
+        }
+        var bytes = new byte[size];
+        Marshal.Copy(entry + offset, bytes, 0, size);
+        return WifiInfoElements.Parse(bytes);
     }
 
     /// <summary>Laufzeit aus dem Zeitzähler des Zugangspunkts (Mikrosekunden); null, wenn er nichts Brauchbares meldet.</summary>

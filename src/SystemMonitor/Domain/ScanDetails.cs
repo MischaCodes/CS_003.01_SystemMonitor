@@ -19,6 +19,10 @@ public static class ScanDetails
                 + (network.FrequencyMhz > 0 ? $" ({network.FrequencyMhz} MHz)" : "") + $", {network.Standard}",
             $"Sicherheit: {network.Security}" + (network.Security == "Offen" ? " – ohne Passwort, jeder kann mitlesen" : "")
         };
+        if (network.Extra is { } x)
+        {
+            AddWifiExtras(lines, x);
+        }
         if (network.BeaconMs > 0)
         {
             lines.Add($"Kennungssignal alle {network.BeaconMs} ms");
@@ -53,6 +57,91 @@ public static class ScanDetails
         return string.Join(Environment.NewLine, lines);
     }
 
+    /// <summary>Hängt die Angaben aus den Kennungsdaten des Zugangspunkts an; nicht gesendete Angaben entfallen.</summary>
+    private static void AddWifiExtras(List<string> lines, WifiExtras x)
+    {
+        if (x.ChannelWidthMhz > 0)
+        {
+            lines.Add($"Kanalbreite: {x.ChannelWidthMhz} MHz" + (x.Streams > 0 ? $", {x.Streams} Datenströme (MIMO)" : ""));
+        }
+        else if (x.Streams > 0)
+        {
+            lines.Add($"Datenströme (MIMO): {x.Streams}");
+        }
+        if (x.KeyManagement.Length > 0 || x.Cipher.Length > 0)
+        {
+            lines.Add("Anmeldung: " + (x.KeyManagement.Length > 0 ? x.KeyManagement : "?")
+                + (x.Cipher.Length > 0 ? $", Verschlüsselung: {x.Cipher}" : "")
+                + (x.Pmf.Length > 0 ? $", geschützte Verwaltungsrahmen (PMF): {x.Pmf}" : ""));
+        }
+        if (x.Stations is { } stations)
+        {
+            lines.Add($"Auslastung: {stations} verbundene Geräte" + (x.UtilizationPercent is { } u ? $", Kanal zu {u} % ausgelastet" : ""));
+        }
+        var roaming = new List<string>();
+        if (x.Roaming11k)
+        {
+            roaming.Add("802.11k");
+        }
+        if (x.Roaming11v)
+        {
+            roaming.Add("802.11v");
+        }
+        if (x.Roaming11r)
+        {
+            roaming.Add("802.11r");
+        }
+        if (roaming.Count > 0)
+        {
+            lines.Add("Schneller Wechsel zwischen Zugangspunkten (Roaming): " + string.Join(", ", roaming));
+        }
+        if (x.Country.Length > 0)
+        {
+            lines.Add($"Ländereinstellung: {x.Country}");
+        }
+        var device = string.Join(" ", new[] { x.WpsMaker, x.WpsModel }.Where(t => t.Length > 0));
+        var wpsName = x.WpsName == x.WpsModel ? "" : x.WpsName;   // oft derselbe Text wie das Modell
+        if (device.Length > 0 || wpsName.Length > 0)
+        {
+            lines.Add("Gerät laut WPS: " + string.Join(", ", new[] { device, wpsName }.Where(t => t.Length > 0)));
+        }
+    }
+
+    /// <summary>Hängt die Angaben aus den Sendepaketen eines Low-Energy-Geräts an; nicht gesendete Angaben entfallen.</summary>
+    private static void AddAdvert(List<string> lines, BluetoothAdvert a)
+    {
+        if (a.CompanyId is { } company)
+        {
+            lines.Add("Hersteller-Kennung: " + BluetoothNames.CompanyHex(company)
+                + (a.Maker.Length > 0 ? $" ({a.Maker})" : " (nicht in der Liste)"));
+        }
+        if (a.Beacon.Length > 0)
+        {
+            lines.Add($"Sendet als Bake: {a.Beacon}");
+        }
+        if (a.Services.Count > 0)
+        {
+            lines.Add("Dienste: " + string.Join(", ", a.Services));
+        }
+        if (a.AddressType.Length > 0)
+        {
+            lines.Add("Adressart: " + a.AddressType + (a.AddressType == "Zufällig" ? " – kann wechseln, dasselbe Gerät erscheint dann später unter anderer Adresse" : ""));
+        }
+        if (a.AdvertType.Length > 0)
+        {
+            lines.Add($"Sendeart: {a.AdvertType}");
+        }
+        if (a.TxPowerDbm is { } tx)
+        {
+            lines.Add($"Sendeleistung laut Gerät: {tx} dBm");
+        }
+        lines.Add($"Empfang: {a.Packets} Sendepakete, Signal {a.RssiMin} bis {a.RssiMax} dBm");
+        if (a.ManufacturerData.Length > 0)
+        {
+            lines.Add($"Herstellerdaten: {a.ManufacturerData}");
+        }
+    }
+
     /// <summary>Einzelheiten zu einem gefundenen Bluetooth-Gerät.</summary>
     /// <param name="device">Das gewählte Gerät.</param>
     public static string Bluetooth(BluetoothDevice device)
@@ -72,7 +161,8 @@ public static class ScanDetails
         {
             lines.Add($"Geräteklasse: {device.DeviceClass}");
         }
-        if (device.Maker.Length > 0)
+        // Stammt der Hersteller aus der Hersteller-Kennung der Sendepakete, steht er unten schon dabei.
+        if (device.Maker.Length > 0 && device.Maker != device.Advert?.Maker)
         {
             lines.Add($"Hersteller: {device.Maker}");
         }
@@ -87,6 +177,10 @@ public static class ScanDetails
         if (device.Kind == "Low Energy" && device.Connectable is { } connectable)
         {
             lines.Add("Nimmt Verbindungen an: " + (connectable ? "ja" : "nein"));
+        }
+        if (device.Advert is { } a)
+        {
+            AddAdvert(lines, a);
         }
         if (device.Name.Length == 0)
         {

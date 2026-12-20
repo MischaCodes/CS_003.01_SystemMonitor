@@ -30,12 +30,12 @@ public static class Descriptions
     /// <summary>Erklärung des festen Reiters „WLAN-Scanner“.</summary>
     public const string WifiScannerTab =
         "Sucht auf Knopfdruck nach WLAN-Netzen in der Umgebung und zeigt je Zugangspunkt Signalstärke, Kanal, Band, Standard und Verschlüsselung. " +
-        "Ein Klick auf eine Zeile zeigt Einzelheiten und die Kanalbelegung – nützlich, um volle Kanäle oder schwachen Empfang zu finden.";
+        "Ein Klick auf eine Zeile zeigt Einzelheiten (Kanalbreite, Auslastung, Verfahren, Roaming, Kanalbelegung). Funde und verschwundene Netze stehen im Reiter „Ereignisse“.";
 
     /// <summary>Erklärung des festen Reiters „Bluetooth-Scanner“.</summary>
     public const string BluetoothScannerTab =
         "Sucht auf Knopfdruck 10 Sekunden lang nach Bluetooth-Geräten in Reichweite, auch fremden, und zeigt Signalstärke, Art und Kopplungsstatus. " +
-        "Ein Klick auf eine Zeile zeigt Einzelheiten wie Geräteklasse und grobe Entfernung.";
+        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Dienste, Adressart, Sendeleistung, grobe Entfernung). Gefundene Geräte mit Namen stehen im Reiter „Ereignisse“.";
 
     /// <summary>Erklärung des festen Reiters „Lüfter“.</summary>
     public const string FanTab =
@@ -222,8 +222,10 @@ public static class Descriptions
         ["Signal"] = "Empfangsstärke in dBm und als Prozentwert. Um −50 dBm ist sehr gut, ab etwa −70 dBm wird es schwach, unter −80 dBm unzuverlässig.",
         ["Kanal"] = "Funkkanal des Zugangspunkts. Viele Netze auf demselben oder benachbarten Kanal (2,4 GHz) stören sich gegenseitig.",
         ["Band"] = "Frequenzband: 2,4 GHz reicht weiter, 5 und 6 GHz sind schneller und weniger überlaufen.",
+        ["Breite"] = "Kanalbreite in MHz. Breitere Kanäle sind schneller, belegen aber mehr Funkplatz und stören sich im 2,4-GHz-Band leichter. „–“: Der Zugangspunkt meldet sie nicht.",
         ["Standard"] = "WLAN-Standard des Zugangspunkts, z. B. 802.11ax (WLAN 6).",
         ["Sicherheit"] = "Verschlüsselung des Netzes. „Offen“ bedeutet: ohne Passwort, jeder kann mitlesen.",
+        ["Auslastung"] = "Wie viele Geräte am Zugangspunkt angemeldet sind und wie stark der Kanal belegt ist. „–“: Der Zugangspunkt meldet das nicht (viele Router tun das nicht).",
         ["Adresse (BSSID)"] = "Hardware-Adresse des einzelnen Zugangspunkts. Ein Netz kann mehrere haben (z. B. je Band)."
     };
 
@@ -233,6 +235,8 @@ public static class Descriptions
         ["Gerät"] = "Name, den das Gerät sendet. Viele Geräte senden keinen Namen und erscheinen nur mit ihrer Adresse.",
         ["Signal"] = "Empfangsstärke in dBm: näher an 0 ist stärker, das Gerät ist also meist näher. Nicht jedes Gerät meldet einen Wert.",
         ["Art"] = "„Klassisch“ oder „Low Energy“ (siehe Reiter „Bluetooth“).",
+        ["Hersteller"] = "Hersteller laut Gerät oder, wenn nur eine Kennung gesendet wird, die Kennung (z. B. 0x004C = Apple). „–“: nichts gesendet.",
+        ["Klasse"] = "Geräteart laut Gerät (z. B. Audio/Video, Computer, Telefon). „–“: Das Gerät meldet keine.",
         ["Status"] = "„Gekoppelt“ und „Verbunden“ betreffen diesen PC; „Nicht gekoppelt“ sind fremde Geräte in Reichweite.",
         ["Adresse"] = "Bluetooth-Adresse des Geräts. Manche Geräte wechseln sie aus Datenschutzgründen regelmäßig."
     };
@@ -241,7 +245,7 @@ public static class Descriptions
     public static readonly IReadOnlyDictionary<string, string> EventColumns = new Dictionary<string, string>
     {
         ["Zeit"] = "Wann das Ereignis eingetreten ist (Tag.Monat. Stunde:Minute:Sekunde).",
-        ["Bereich"] = "Woher das Ereignis stammt: WLAN, Netzwerk, USB, Bluetooth, Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
+        ["Bereich"] = "Woher das Ereignis stammt: WLAN, Netzwerk, USB, Bluetooth, WLAN-Scan und Bluetooth-Scan (Funde der Scanner), Programm oder Windows-Protokoll (aus dem Windows-Ereignisprotokoll nachgeladen).",
         ["OSI-Schicht"] = "Ebene des Netzwerks, auf der das Problem liegt: PhysicalLink = Funk/Verbindung zum Router (Schicht 1–2), " +
             "Network = IP-Erreichbarkeit (Schicht 3), Application = DNS (Schicht 7), None = kein Netzwerkbezug.",
         ["Ereignis"] = "Beschreibung dessen, was passiert ist."
