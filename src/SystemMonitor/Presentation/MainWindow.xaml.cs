@@ -297,6 +297,11 @@ public partial class MainWindow : Window
     /// <summary>Wahr, solange ein Schaltvorgang läuft; verhindert Doppelklicks.</summary>
     private bool _boostBusy;
 
+    /// <summary>Wird einmal ausgelöst, sobald die ersten Sensorwerte angezeigt sind.</summary>
+    public event Action? FirstDataShown;
+
+    private bool _firstDataShown;
+
     /// <summary>Unterdrückt die Reaktion auf die Auswahlbox, solange das Programm sie selbst befüllt oder setzt.</summary>
     private bool _fillingBoostMinutes;
 
@@ -537,6 +542,13 @@ public partial class MainWindow : Window
     /// </summary>
     private void ApplySensors(IReadOnlyList<SensorReading> readings)
     {
+        // Die ersten Messwerte sind da: Das Startfenster („Das System liest die Daten ein“) kann sich schließen.
+        if (!_firstDataShown && readings.Count > 0)
+        {
+            _firstDataShown = true;
+            Dispatcher.BeginInvoke(() => FirstDataShown?.Invoke(), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         // Wie viele Sensoren ein Gerät hat, entscheidet, ob sein Reiter nach Sensorart aufgeteilt wird.
         var countPerDevice = readings.GroupBy(r => r.HardwareId).ToDictionary(g => g.Key, g => g.Count());
         var updatedDisks = new HashSet<string>();

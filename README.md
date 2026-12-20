@@ -4,7 +4,17 @@ Echtzeit-Überwachung des eigenen Windows-PCs (entwickelt für den MSI Titan 18 
 Sensoren (Temperaturen, Lüfter, Spannungen, Leistung, Auslastung), Netzwerk mit WLAN-Ausfalldiagnose und USB-Geräte.
 
 > Stand: **Stufe 2.** Sensoren, Netzwerk und USB werden nur gelesen. Zusätzlich kann das Programm auf dem
-> MSI-Laptop die **Lüfter auf Maximum schalten** (Cooler Boost), siehe Reiter „Lüfter“ und Abschnitt unten.
+> MSI-Laptop die **Lüfter fest auf 60 bis 100 % stellen** (100 % = Cooler Boost) – mit Zeitlimit, Countdown, Schutzabfrage für die
+> Controller-Firmware und automatischer Rückstellung. Siehe Reiter „Lüfter“ und Abschnitt „Stufe 2“.
+>
+> **Nur der Lüfter-Teil ist MSI-spezifisch.** Sensoren, Netzwerk, WLAN, USB, Datenträger und die BIOS-Angaben laufen auf jedem
+> Windows-Laptop; auf anderen Geräten bleibt der Reiter „Lüfter“ inaktiv und nennt den Grund.
+
+## Start
+
+Das Einlesen der Sensoren dauert einige Sekunden. Beim Start erscheint deshalb zuerst ein kleines Fenster „Das System liest die
+Daten ein …“ mit einem Laufbalken. Es schließt sich, sobald die ersten Messwerte im Hauptfenster angekommen sind, spätestens nach
+45 Sekunden. Die Prüfmodi (`--dump`, `--snapshot` …) zeigen es nicht.
 
 ## Was das Programm zeigt
 
@@ -51,7 +61,7 @@ auch neben einer laufenden Instanz.
 - Auf einem Laptop liegen die Lüfter oft nicht am Super-I/O-Chip, sondern am Embedded Controller (EC) von MSI.
   Dann zeigt LibreHardwareMonitor sie eventuell nicht an. Dafür gibt es die MSI-WMI-Schnittstelle (Stufe 2).
 
-## Stufe 2: Lüfter lesen und auf Maximum schalten
+## Stufe 2: Lüfter lesen und fest einstellen
 
 Das Programm benutzt dieselbe Schnittstelle wie MSI Center: die WMI-Klasse `MSI_ACPI` (Namensraum `root\wmi`) spricht mit
 dem Embedded Controller (EC) des Laptops. Der Aufbau der Aufrufe wurde aus der Arbeitsweise von MSI Center abgeleitet:
@@ -63,12 +73,14 @@ dem Embedded Controller (EC) des Laptops. Der Aufbau der Aufrufe wurde aus der A
 | Temperaturen lesen | `Get_Temperature`, Befehl 0 → Antwortbyte 1 = Prozessor, Byte 2 = Grafik (°C) |
 | Cooler-Boost-Zustand lesen | `Get_Thermal`, Befehl 3 → Antwortbyte 1 = EC-Register `0x98`; **Bit 7** gesetzt = Cooler Boost an |
 | Cooler Boost schalten | Register `0x98` lesen, **nur Bit 7** ändern, mit `Set_Data` (Befehl `0x98`) zurückschreiben, danach lesen und prüfen, ob der Controller den Wert übernommen hat |
+| Register lesen / schreiben | `Get_Data` / `Set_Data` mit der Registeradresse als Befehl (für Lüfterkennlinie und Modus, siehe unten) |
 
 Jedes Datenpaket ist die WMI-Klasse `Package_32` (32 Byte): Byte 0 = Befehl, bei Schreibbefehlen folgen die Daten.
 In der Antwort ist Byte 0 der Status (größer 0 = Erfolg).
 
-**Sicherheit:** Es wird nur dieses eine Bit des einen Registers geschrieben, und nur nach Klick auf den Knopf.
-Das Programm merkt sich den Zustand vor dem ersten Umschalten und stellt ihn zurück: beim Beenden, bei einem Absturz durch
+**Sicherheit:** Geschrieben wird nur nach Klick auf den Knopf: bei Cooler Boost ausschließlich Bit 7 des Registers `0x98`, bei der
+festen Drehzahl die Lüfterkennlinie und der Modus (siehe unten). Das Programm merkt sich den Zustand vor dem ersten Umschalten
+und stellt ihn zurück: beim Beenden, bei einem Absturz durch
 eine unbehandelte Ausnahme und beim Beenden des Prozesses. Beim Einschalten legt es zusätzlich die Datei
 `cooler-boost-an.marker` im Datenordner an; bleibt sie nach hartem Beenden (Task-Manager, Stromausfall) liegen, schaltet der
 nächste Start Cooler Boost zurück.
@@ -129,6 +141,13 @@ Voraussetzung: .NET-9-SDK (wird bei Bedarf automatisch installiert). Weitere Sch
 `%MWG_DATASPACE%\CS_003.03_SystemMonitor\` (ohne Variable: `D:\Dataspace\CS_003.03_SystemMonitor\`):
 
 - `ereignisse.log` – alle Ereignisse mit Zeit, Bereich, OSI-Schicht und Text (Tabulator-getrennt).
+- `cooler-boost-an.marker` – nur vorhanden, solange Cooler Boost von diesem Programm eingeschaltet ist (Absturzschutz).
+- `cooler-boost-minuten.txt` – die zuletzt gewählte maximale Dauer (0–59 Minuten).
+- `luefter-sicherung.txt` – nur vorhanden, solange eine feste Lüfterdrehzahl eingestellt ist: der gesicherte Zustand der
+  Lüfterkennlinie (Absturzschutz).
+- `luefter-maximum.txt` – die höchsten bisher gesehenen Lüfterdrehzahlen (Grundlage der Prozentanzeige).
+- `luefter-freigabe.txt` – von dir angelegt: zusätzlich freigegebene Controller-Firmware-Versionen (siehe Schutzabfrage).
+- Berichte der Prüfmodi: `dump.txt`, `fan-test.txt`, `fan-percent-test.txt`.
 
 ## Prüfmodus
 
@@ -146,13 +165,27 @@ Voraussetzung: .NET-9-SDK (wird bei Bedarf automatisch installiert). Weitere Sch
 Jede Schicht kennt nur die darunterliegenden:
 
 ```
-Presentation   WPF-Fenster, Anzeige-Zeilen, Formatierung          (MainWindow, Rows, Formatter)
+Presentation   WPF-Fenster, Anzeige-Zeilen, Formatierung, Grafik    (MainWindow, SplashWindow, FanGauge, HistoryChart, Rows, Formatter)
      │
 Services       Ablauf: Takt, Ausfallerkennung, OSI-Diagnose        (MonitorService, OutageTracker, NetworkDiagnosis)
      │
 Infrastructure Hardware, WLAN-API, WMI, Ping/DNS, Dateien          (SensorService, DiskCatalog, MsiAcpi, WlanApi, NetworkProbe, UsbScanner, WindowsWlanLog, Storage)
      │
-Domain         reine Datentypen, keine Abhängigkeiten               (Records)
+Domain         reine Datentypen und Regeln, keine Abhängigkeiten    (Records, BoostTimer, FanPlan, FanSupport)
 ```
 
-Die Logik der Services-Schicht ist ohne Hardware testbar: `tests\SystemMonitor.Tests` (`dotnet test`).
+Die Logik der Services- und Domain-Schicht ist ohne Hardware testbar: `tests\SystemMonitor.Tests` (`dotnet test`, derzeit 165 Tests –
+unter anderem Sortierung, Spaltenbreiten, Zeitlimit und Countdown, Regeln der festen Lüfterdrehzahl, Schutzabfrage für die Firmware,
+Kennlinien-Sicherung, Auswertung der Controller-Antworten).
+
+## Symbol
+
+Das Programmsymbol (Bildschirm mit Messkurve und Lüfterrad) steckt in `src\SystemMonitor\app.ico` mit den Größen 16 bis 256 Pixel. Es
+ist als Symbol der EXE-Datei (`ApplicationIcon`) und als eingebettete Ressource eingebunden, die das Hauptfenster und das Startfenster
+als Fenster- und Taskleistensymbol setzen (`Icon="/SystemMonitor;component/app.ico"`). Die von `install.ps1` angelegten Verknüpfungen
+tragen das Symbol ausdrücklich ein, damit Windows nicht ein altes aus seinem Symbolcache zeigt. Zeigt die Taskleiste trotzdem ein
+altes Symbol, hilft es, die angeheftete Verknüpfung zu lösen und neu anzuheften.
+
+## Quelltext
+
+GitHub: `MischaCodes/CS_003.03_SystemMonitor` (Zweig `main`).

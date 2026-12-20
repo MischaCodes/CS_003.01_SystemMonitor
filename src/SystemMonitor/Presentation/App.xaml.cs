@@ -63,8 +63,34 @@ public partial class App : System.Windows.Application
             _single.ShowRequested += () => Dispatcher.BeginInvoke(ShowExisting);
         }
 
+        // Das Einlesen der Sensoren dauert einige Sekunden. Damit man sieht, dass das Programm arbeitet, erscheint zuerst ein
+        // kleines Hinweisfenster. Es wird sofort gezeichnet, bevor das (blockierende) Hauptfenster entsteht, und schließt sich,
+        // sobald die ersten Messwerte angekommen sind – spätestens nach 45 Sekunden. Der Bildmodus braucht es nicht.
+        SplashWindow? splash = null;
+        if (snapshot is null)
+        {
+            splash = new SplashWindow();
+            splash.Show();
+            Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+        }
+
         var window = new MainWindow();
+        MainWindow = window;   // sonst gälte das Hinweisfenster als Hauptfenster, und sein Schließen würde das Programm beenden
         window.Show();
+        if (splash is not null)
+        {
+            void CloseSplash()
+            {
+                if (splash.IsVisible)
+                {
+                    splash.Close();
+                }
+            }
+            window.FirstDataShown += CloseSplash;
+            var timeout = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
+            timeout.Tick += (_, _) => { timeout.Stop(); CloseSplash(); };
+            timeout.Start();
+        }
 
         // Sicherheitsnetz für die Lüfter: Stürzt das Programm durch eine unbehandelte Ausnahme ab oder wird der Prozess
         // regulär beendet, wird Cooler Boost vorher zurückgeschaltet. (Hartes Beenden wie Task-Manager oder Stromausfall
