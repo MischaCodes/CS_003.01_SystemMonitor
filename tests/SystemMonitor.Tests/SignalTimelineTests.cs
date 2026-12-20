@@ -49,3 +49,17 @@ public class SignalTimelineTests
         Assert.Equal(-100, SignalTimeline.DbmFromPercent(-5));
     }
 }
+
+public class SignalTimelineManyTests
+{
+    [Fact]
+    public void SampleMany_nimmt_genau_die_uebergebenen_Werte_auf()
+    {
+        var t = new SignalTimeline();
+        t.SampleMany([("Low Energy|AA", -60), ("Low Energy|BB", -80)]);
+        t.SampleMany([("Low Energy|AA", -62)]);
+        Assert.Equal(new double?[] { -60, -62 }, t.Series("Low Energy|AA"));
+        Assert.Equal(new double?[] { -80, null }, t.Series("low energy|bb"));
+        Assert.Equal(2, t.Count);
+    }
+}

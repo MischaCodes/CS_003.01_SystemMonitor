@@ -169,6 +169,7 @@ public partial class MainWindow : Window
         {
             _wifiAuto?.Cancel();
             _bluetoothAuto?.Cancel();
+            _bluetoothLive.Dispose();
             _monitor.Dispose();
         };
 
@@ -1115,6 +1116,7 @@ public partial class MainWindow : Window
             UpdateWifiCharts();   // Markierung „verbunden“ nachziehen
         }
         SampleSignalTimeline(connectedWlan);
+        SampleBluetoothTimeline();
         foreach (var rate in snapshot.Adapters)
         {
             var a = rate.Adapter;
@@ -1399,32 +1401,63 @@ public partial class MainWindow : Window
     /// <summary>Merkt sich, wie lange und wie oft jedes Bluetooth-Gerät gehört wurde, samt Signalverlauf.</summary>
     private readonly ScanHistory _bluetoothHistory = new();
 
+    /// <summary>Hört dauerhaft passiv die Low-Energy-Geräte in der Umgebung mit; Grundlage des Signalverlaufs ohne Suchknopf.</summary>
+    private readonly BluetoothLiveListener _bluetoothLive = new();
+
+    /// <summary>Signalverlauf der Bluetooth-Geräte in Sekunden, läuft ab Programmstart (solange Bluetooth an ist).</summary>
+    private readonly SignalTimeline _bluetoothTimeline = new();
+
+    /// <summary>Geräte, die in der letzten Sekunde zu hören waren, für die Auswahl der Linien im Diagramm.</summary>
+    private List<(string Address, int Dbm, string Name)> _bluetoothHeard = [];
+
+    /// <summary>Nimmt eine Sekunde in den Bluetooth-Signalverlauf auf und zeichnet ihn neu, wenn der Reiter sichtbar ist.</summary>
+    private void SampleBluetoothTimeline()
+    {
+        _bluetoothLive.EnsureRunning();
+        // Ein Gerät gilt 10 Sekunden nach seinem letzten Paket noch als da (manche senden nur alle paar Sekunden).
+        _bluetoothHeard = _bluetoothLive.Recent(TimeSpan.FromSeconds(10));
+        _bluetoothTimeline.SampleMany(_bluetoothHeard.Select(h => ("Low Energy|" + h.Address, h.Dbm)));
+        if (BluetoothScannerTab.IsSelected)
+        {
+            UpdateBluetoothChart();
+        }
+    }
+
     /// <summary>Zeichnet den Signalverlauf des gewählten und der stärksten Geräte (höchstens 6 Linien).</summary>
     private void UpdateBluetoothChart()
     {
         var selected = (BluetoothScanGrid.SelectedItem as BluetoothScanRow)?.Source;
-        var wanted = new List<BluetoothDevice>();
-        void Add(BluetoothDevice? d)
+        var selectedKey = selected is null ? "" : Wireless.BluetoothKey(selected);
+        var wanted = new List<(string Key, string Label)>();
+        void Add(string key, string label)
         {
-            if (d is not null && wanted.All(w => Wireless.BluetoothKey(w) != Wireless.BluetoothKey(d)) && wanted.Count < 6)
+            if (key.Length > 0 && wanted.All(w => !string.Equals(w.Key, key, StringComparison.OrdinalIgnoreCase)) && wanted.Count < 6)
             {
-                wanted.Add(d);
+                wanted.Add((key, label));
             }
         }
-        Add(selected);
-        foreach (var d in _lastBluetooth.Where(d => d.SignalDbm is not null).OrderByDescending(d => d.SignalDbm))
+        // Namen: erst aus der letzten Suche, dann aus dem Sendepaket, sonst die Adresse.
+        string Label(string address, string heardName)
         {
-            Add(d);
+            var known = _lastBluetooth.FirstOrDefault(d => d.Kind == "Low Energy" && d.Address == address)?.Name ?? "";
+            return known.Length > 0 ? known : heardName.Length > 0 ? heardName : address;
         }
-        var series = wanted.Select(d => new ChartSeries(
-            d.Name.Length > 0 ? d.Name : d.Address,
-            ChannelChart.ColorFor(Wireless.BluetoothKey(d)),
-            _bluetoothHistory.Series(Wireless.BluetoothKey(d)).Select(v => (double?)v).ToList(),
-            selected is not null && Wireless.BluetoothKey(d) == Wireless.BluetoothKey(selected))).ToList();
-        var runs = Math.Min(_bluetoothHistory.Runs, ScanHistory.MaxRuns);
+        if (selected is { Kind: "Low Energy" })
+        {
+            Add(selectedKey, Label(selected.Address, ""));
+        }
+        foreach (var h in _bluetoothHeard.OrderByDescending(h => h.Dbm))
+        {
+            Add("Low Energy|" + h.Address, Label(h.Address, h.Name));
+        }
+        var series = wanted.Select(w => new ChartSeries(
+            w.Label, ChannelChart.ColorFor(w.Key), _bluetoothTimeline.Series(w.Key),
+            string.Equals(w.Key, selectedKey, StringComparison.OrdinalIgnoreCase))).ToList();
         BluetoothSignalChart.SetSeries(series, -100, -20, "dBm",
-            _bluetoothHistory.Runs < 2 ? "Der Verlauf braucht mindestens zwei Suchläufe – Wiederholung einschalten." : "",
-            runs < 2 ? "älter" : runs == 2 ? "vor 1 Lauf" : $"vor {runs - 1} Läufen");
+            selected is { Kind: "Klassisch" }
+                ? "Klassische Geräte senden keinen laufenden Pegel – nur Low-Energy-Geräte werden laufend gemessen."
+                : _bluetoothRadio == "Aus" ? "Bluetooth ist ausgeschaltet." : "Wartet auf Geräte – es werden laufend alle Low-Energy-Geräte in Reichweite mitgehört.",
+            _bluetoothTimeline.StartLabel);
     }
 
     /// <summary>Herstellertext für die Liste: Name aus dem Gerät, sonst Kennung, sonst (bei öffentlicher Adresse) der Funkchip-Hersteller.</summary>

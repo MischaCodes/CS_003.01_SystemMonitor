@@ -365,8 +365,8 @@
                     <Border Grid.Row="2" Margin="0,6,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
-                                       Text="Signalverlauf (dBm je Suchlauf)"
-                                       ToolTip="Das Signal der stärksten Geräte über die letzten Suchläufe, das gewählte Gerät dick. Je näher an 0 dBm, desto näher das Gerät. Mit eingeschalteter Wiederholung sieht man, wer dauerhaft da ist und wer nur vorbeikommt. Lücken heißen: in diesem Lauf nicht gehört."/>
+                                       Text="Signalverlauf (dBm, letzte 5 Minuten)"
+                                       ToolTip="Läuft von selbst, ohne Suche und ohne Klick: Der PC hört dauernd passiv die Sendepakete der Low-Energy-Geräte in Reichweite mit (er sendet dabei nichts). Gezeigt werden die stärksten Geräte, das gewählte dick. Je näher an 0 dBm, desto näher das Gerät. Lücken heißen: länger als 10 Sekunden nichts gehört. Klassische Bluetooth-Geräte senden keinen laufenden Pegel und fehlen hier."/>
                             <ui:SeriesChart x:Name="BluetoothSignalChart" Height="130"/>
                         </DockPanel>
                     </Border>

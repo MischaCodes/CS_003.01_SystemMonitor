@@ -44,6 +44,22 @@ public sealed class SignalTimeline
         }
     }
 
+    /// <summary>Nimmt eine Sekunde mit genau den übergebenen Werten auf (für Quellen, die laufend mithören, z. B. Bluetooth).</summary>
+    /// <param name="values">Schlüssel (z. B. Geräteadresse) und Pegel in dBm.</param>
+    public void SampleMany(IEnumerable<(string Key, int Dbm)> values)
+    {
+        var sample = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, dbm) in values)
+        {
+            sample[key] = dbm;
+        }
+        _samples.Add(sample);
+        if (_samples.Count > Capacity)
+        {
+            _samples.RemoveAt(0);
+        }
+    }
+
     /// <summary>Verlauf eines Zugangspunkts, älteste Sekunde zuerst; null = in dieser Sekunde kein Wert.</summary>
     /// <param name="bssid">Adresse des Zugangspunkts.</param>
     public IReadOnlyList<double?> Series(string bssid) =>
