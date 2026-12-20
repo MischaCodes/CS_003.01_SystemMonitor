@@ -256,6 +256,8 @@ public partial class App : System.Windows.Application
         monitor.SensorsUpdated += s => sensors = s;
         monitor.NetworkUpdated += n => network = n;
         monitor.UsbUpdated += u => usb = u;
+        IReadOnlyList<Domain.UsbDrive> usbDrives = [];
+        monitor.UsbDrivesUpdated += d => usbDrives = d;
         monitor.Start();
         await Task.Delay(TimeSpan.FromSeconds(6));
 
@@ -278,6 +280,9 @@ public partial class App : System.Windows.Application
         lines.Add($"Ping Router: {network?.Gateway}  Internet: {network?.Internet}  DNS: {network?.DnsOk}");
         lines.Add($"--- USB ({usb.Count})");
         lines.AddRange(usb.Select(u => $"{u.Name} | {u.Maker} | {u.Status}"));
+        lines.Add($"--- USB-Laufwerke ({usbDrives.Count})");
+        lines.AddRange(usbDrives.Select(d =>
+            $"{d.Letter} | {d.Label} | {d.Model} | {d.FileSystem} | {Formatter.Size(d.TotalBytes)} | frei {Formatter.Size(d.FreeBytes)}"));
 
         Directory.CreateDirectory(Infrastructure.Storage.DataDir);
         await File.WriteAllLinesAsync(Path.Combine(Infrastructure.Storage.DataDir, "dump.txt"), lines);

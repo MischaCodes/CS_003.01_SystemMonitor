@@ -46,6 +46,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<AdapterRow> _adapterRows = new();
     private readonly Dictionary<string, AdapterRow> _adapterById = new();
     private readonly ObservableCollection<UsbDevice> _usbRows = new();
+    private readonly ObservableCollection<UsbDriveRow> _usbDriveRows = new();
     private readonly ObservableCollection<MonitorEvent> _events = new();
 
     /// <summary>Ein Reiter mit den Sensoren eines Geräts.</summary>
@@ -96,6 +97,7 @@ public partial class MainWindow : Window
         // Die Reiter der Sensoren entstehen später, sobald die ersten Messwerte eines Geräts eintreffen.
         AdapterGrid.ItemsSource = _adapterRows;
         UsbGrid.ItemsSource = _usbRows;
+        UsbDriveGrid.ItemsSource = _usbDriveRows;
         EventGrid.ItemsSource = _events;
 
         // Erklärtexte (Tooltips) für die festen Reiter und die Spaltenüberschriften der festen Tabellen.
@@ -115,6 +117,7 @@ public partial class MainWindow : Window
         DescribeColumns(BiosGrid, Descriptions.InfoColumns);
         DescribeColumns(AdapterGrid, Descriptions.AdapterColumns);
         DescribeColumns(UsbGrid, Descriptions.UsbColumns);
+        DescribeColumns(UsbDriveGrid, Descriptions.UsbDriveColumns);
         DescribeColumns(EventGrid, Descriptions.EventColumns);
 
         // Reiterleiste: Mausrad scrollt seitlich, und der gewählte Reiter wird immer in den sichtbaren Bereich geholt.
@@ -129,6 +132,7 @@ public partial class MainWindow : Window
         _monitor.BiosInfoReady += items => Dispatcher.BeginInvoke(() => ApplyBios(items));
         _monitor.NetworkUpdated += n => Dispatcher.BeginInvoke(() => ApplyNetwork(n));
         _monitor.UsbUpdated += u => Dispatcher.BeginInvoke(() => ApplyUsb(u));
+        _monitor.UsbDrivesUpdated += d => Dispatcher.BeginInvoke(() => ApplyUsbDrives(d));
         _monitor.EventOccurred += e => Dispatcher.BeginInvoke(() => AddEvent(e));
         Closed += (_, _) => _monitor.Dispose();
 
@@ -1058,6 +1062,28 @@ public partial class MainWindow : Window
         foreach (var d in devices.OrderBy(d => d.Name))
         {
             _usbRows.Add(d);
+        }
+    }
+
+    /// <summary>Eine Zeile der Laufwerksliste im USB-Reiter (Größen schon als Text).</summary>
+    private sealed record UsbDriveRow(string Letter, string Label, string Model, string FileSystem, string Total, string Free);
+
+    /// <summary>Ersetzt die Laufwerksliste nur, wenn sich etwas geändert hat (kein Flackern).</summary>
+    private void ApplyUsbDrives(IReadOnlyList<UsbDrive> drives)
+    {
+        var rows = drives.Select(d => new UsbDriveRow(
+            d.Letter, d.Label, d.Model, d.FileSystem,
+            d.TotalBytes > 0 ? Formatter.Size(d.TotalBytes) : "–",
+            d.TotalBytes > 0 ? Formatter.Size(d.FreeBytes) : "–")).ToList();
+        UsbDriveEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_usbDriveRows.SequenceEqual(rows))
+        {
+            return;
+        }
+        _usbDriveRows.Clear();
+        foreach (var row in rows)
+        {
+            _usbDriveRows.Add(row);
         }
     }
 

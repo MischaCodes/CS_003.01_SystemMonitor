@@ -59,6 +59,15 @@ public sealed record PingResult(string Target, bool Success, long RoundTripMs);
 /// <summary>Ein angeschlossenes USB-Gerät.</summary>
 public sealed record UsbDevice(string Id, string Name, string Maker, string Status);
 
+/// <summary>Ein Laufwerk (Buchstabe) auf einem per USB angeschlossenen Datenträger, z. B. Stick oder externe Platte.</summary>
+/// <param name="Letter">Laufwerksbuchstabe mit Doppelpunkt, z. B. „E:“.</param>
+/// <param name="Label">Datenträgerbezeichnung, leer wenn keine vergeben ist.</param>
+/// <param name="Model">Modellname des Datenträgers laut Windows.</param>
+/// <param name="FileSystem">Dateisystem, z. B. „NTFS“ oder „exFAT“.</param>
+/// <param name="TotalBytes">Gesamtgröße in Byte.</param>
+/// <param name="FreeBytes">Freier Platz in Byte.</param>
+public sealed record UsbDrive(string Letter, string Label, string Model, string FileSystem, long TotalBytes, long FreeBytes);
+
 /// <summary>
 /// OSI-Schicht, der ein Ereignis zugeordnet wird. So sieht man bei einem WLAN-Ausfall sofort,
 /// auf welcher Ebene das Problem liegt: Funk/Link (1–2), IP (3) oder Namensauflösung/Anwendung (7).

@@ -178,6 +178,17 @@ public static class Descriptions
         ["Geräte-ID"] = "Eindeutige Kennung des Geräts (Hersteller-, Produkt- und Seriennummer). Bleibt beim Abziehen und Anstecken gleich."
     };
 
+    /// <summary>Erklärungen der Spalten in der USB-Laufwerksliste.</summary>
+    public static readonly IReadOnlyDictionary<string, string> UsbDriveColumns = new Dictionary<string, string>
+    {
+        ["Laufwerk"] = "Laufwerksbuchstabe, unter dem der Datenträger im Explorer erscheint.",
+        ["Name"] = "Datenträgerbezeichnung, die dem Laufwerk gegeben wurde; leer, wenn keine vergeben ist.",
+        ["Datenträger"] = "Modellname des angeschlossenen Sticks oder der externen Platte laut Windows.",
+        ["Dateisystem"] = "Format des Laufwerks, z. B. NTFS, exFAT oder FAT32.",
+        ["Größe"] = "Gesamtgröße des Laufwerks.",
+        ["Frei"] = "Noch freier Speicherplatz."
+    };
+
     /// <summary>Erklärungen der Spalten in der Ereignisliste.</summary>
     public static readonly IReadOnlyDictionary<string, string> EventColumns = new Dictionary<string, string>
     {

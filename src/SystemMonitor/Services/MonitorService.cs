@@ -41,6 +41,7 @@ public sealed class MonitorService : IDisposable
     private readonly WlanApi _wlanApi = new();
     private readonly NetworkProbe _probe = new();
     private readonly UsbScanner _usbScanner = new();
+    private readonly UsbDriveScanner _usbDriveScanner = new();
     private readonly MsiAcpi _fans = new();
     private readonly CancellationTokenSource _cts = new();
 
@@ -102,6 +103,9 @@ public sealed class MonitorService : IDisposable
 
     /// <summary>Die USB-Geräteliste liegt vor (alle drei Sekunden).</summary>
     public event Action<IReadOnlyList<UsbDevice>>? UsbUpdated;
+
+    /// <summary>Die Laufwerke der USB-Datenträger liegen vor (alle drei Sekunden, zusammen mit der Geräteliste).</summary>
+    public event Action<IReadOnlyList<UsbDrive>>? UsbDrivesUpdated;
 
     /// <summary>Die Angaben aus den BIOS-Tabellen liegen vor (einmal kurz nach dem Start).</summary>
     public event Action<IReadOnlyList<InfoItem>>? BiosInfoReady;
@@ -726,6 +730,9 @@ public sealed class MonitorService : IDisposable
         }
         _knownUsb = current;
         UsbUpdated?.Invoke(devices);
+
+        // Laufwerke der USB-Datenträger (Buchstabe, Größe, freier Platz).
+        UsbDrivesUpdated?.Invoke(_usbDriveScanner.Scan());
     }
 
     // ---- Hilfsmethoden ---------------------------------------------------------------------------

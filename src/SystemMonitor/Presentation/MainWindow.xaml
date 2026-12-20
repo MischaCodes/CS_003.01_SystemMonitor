@@ -171,14 +171,34 @@
             <!-- ===== USB ===== -->
             <!-- Reiter 3: angeschlossene USB-Geräte; Anstecken und Abziehen erscheinen zusätzlich im Reiter „Ereignisse“. -->
             <TabItem x:Name="UsbTab" Header="USB">
-                <DataGrid x:Name="UsbGrid" Margin="8">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
-                        <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
-                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
-                        <DataGridTextColumn Header="Geräte-ID" Binding="{Binding Id}" Width="2*"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <Grid Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto" MaxHeight="180"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Laufwerke an USB (Sticks, externe Platten)" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <DataGrid x:Name="UsbDriveGrid" Grid.Row="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Laufwerk" Binding="{Binding Letter}" Width="Auto"/>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Label}" Width="*"/>
+                            <DataGridTextColumn Header="Datenträger" Binding="{Binding Model}" Width="2*"/>
+                            <DataGridTextColumn Header="Dateisystem" Binding="{Binding FileSystem}" Width="Auto"/>
+                            <DataGridTextColumn Header="Größe" Binding="{Binding Total}" Width="Auto"/>
+                            <DataGridTextColumn Header="Frei" Binding="{Binding Free}" Width="Auto"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="UsbDriveEmpty" Grid.Row="2" Text="Kein USB-Laufwerk angeschlossen." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
+                    <DataGrid x:Name="UsbGrid" Grid.Row="3" Margin="0,8,0,0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                            <DataGridTextColumn Header="Geräte-ID" Binding="{Binding Id}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
             </TabItem>
 
             <!-- ===== Ereignisse ===== -->
