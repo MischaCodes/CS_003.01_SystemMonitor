@@ -7,6 +7,46 @@ namespace SystemMonitor.Domain;
 public static class ScanChanges
 {
     /// <summary>
+    /// Ereignistext, wenn der PC im selben Netz den Zugangspunkt wechselt (Roaming) oder das Netz wechselt; null, wenn sich
+    /// nichts geändert hat oder eine der beiden Verbindungen fehlt. Band, Kanal und Hersteller werden aus der letzten Suche und der
+    /// Herstellerliste ergänzt, soweit bekannt.
+    /// </summary>
+    /// <param name="before">Verbindung beim vorigen Messen.</param>
+    /// <param name="after">Verbindung jetzt.</param>
+    /// <param name="lastScan">Ergebnis der letzten WLAN-Suche (darf leer sein).</param>
+    /// <param name="vendors">Herstellerliste, oder null ohne Herstellerangabe.</param>
+    public static string? Roaming(WlanState? before, WlanState? after, IReadOnlyList<WifiNetwork> lastScan, OuiTable? vendors = null)
+    {
+        if (before is not { Connected: true } || after is not { Connected: true }
+            || before.Bssid.Length == 0 || after.Bssid.Length == 0 || before.Bssid == after.Bssid)
+        {
+            return null;
+        }
+        var sameNetwork = before.Ssid == after.Ssid;
+        return (sameNetwork
+                ? $"Zugangspunkt gewechselt („{after.Ssid}“): {Ap(before.Bssid, lastScan, vendors)} → {Ap(after.Bssid, lastScan, vendors)}"
+                : $"Netz gewechselt: „{before.Ssid}“ → „{after.Ssid}“ ({Ap(after.Bssid, lastScan, vendors)})")
+            + $", Signal jetzt {after.SignalPercent} %";
+    }
+
+    /// <summary>Kurzbeschreibung eines Zugangspunkts: Adresse, falls bekannt Band und Kanal, sonst Hersteller.</summary>
+    private static string Ap(string bssid, IReadOnlyList<WifiNetwork> scan, OuiTable? vendors)
+    {
+        var known = scan.FirstOrDefault(n => string.Equals(n.Bssid, bssid, StringComparison.OrdinalIgnoreCase));
+        var vendor = vendors?.Lookup(bssid) ?? "";
+        var parts = new List<string>();
+        if (known is not null)
+        {
+            parts.Add($"{known.Band}, Kanal {known.Channel}");
+        }
+        if (vendor.Length > 0)
+        {
+            parts.Add(vendor);
+        }
+        return parts.Count == 0 ? bssid : $"{bssid} ({string.Join(", ", parts)})";
+    }
+
+    /// <summary>
     /// Vergleicht zwei WLAN-Suchläufe (je Zugangspunkt, erkannt an der BSSID). Der erste Lauf (<paramref name="previous"/> = null)
     /// meldet alles als gefunden.
     /// </summary>

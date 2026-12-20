@@ -7,13 +7,23 @@ public static class ScanDetails
     /// <param name="network">Der gewählte Zugangspunkt.</param>
     /// <param name="all">Alle bei der Suche gefundenen Zugangspunkte.</param>
     /// <param name="connectedSsid">Netz, mit dem dieser PC gerade verbunden ist; leer, wenn keines.</param>
-    public static string Wifi(WifiNetwork network, IReadOnlyList<WifiNetwork> all, string connectedSsid)
+    /// <param name="sighting">Wie lange und wie oft der Zugangspunkt bei den bisherigen Suchläufen zu sehen war; null, wenn unbekannt.</param>
+    /// <param name="connectedBssid">Zugangspunkt, mit dem dieser PC gerade verbunden ist; leer, wenn keiner.</param>
+    /// <param name="vendors">Herstellerliste für die Adresse; null ohne Herstellerangabe.</param>
+    public static string Wifi(WifiNetwork network, IReadOnlyList<WifiNetwork> all, string connectedSsid,
+        Sighting? sighting = null, string connectedBssid = "", OuiTable? vendors = null)
     {
+        var maker = vendors?.Lookup(network.Bssid) ?? "";
+        var thisAp = connectedBssid.Length > 0 && string.Equals(network.Bssid, connectedBssid, StringComparison.OrdinalIgnoreCase);
         var lines = new List<string>
         {
             "Netzwerk: " + (network.Ssid.Length > 0 ? network.Ssid : "(versteckt – sendet seinen Namen nicht)")
-                + (network.Ssid.Length > 0 && network.Ssid == connectedSsid ? "  –  mit diesem PC verbunden" : ""),
-            $"Zugangspunkt (BSSID): {network.Bssid}",
+                + (thisAp ? "  –  mit DIESEM Zugangspunkt ist der PC verbunden"
+                    : network.Ssid.Length > 0 && network.Ssid == connectedSsid
+                        ? (connectedBssid.Length > 0 ? "  –  mit diesem Netz verbunden, aber über einen anderen Zugangspunkt" : "  –  mit diesem PC verbunden")
+                        : ""),
+            $"Zugangspunkt (BSSID): {network.Bssid}" + (maker.Length > 0 ? $"  –  Hersteller laut Adresse: {maker}"
+                : OuiTable.IsLocallyAdministered(network.Bssid) ? "  –  zufällig vergebene Adresse (kein Hersteller ablesbar)" : ""),
             $"Signal: {network.SignalDbm} dBm ({network.SignalPercent} %) – {Wireless.SignalQuality(network.SignalDbm)}",
             $"Funk: {network.Band}, Kanal {network.Channel}"
                 + (network.FrequencyMhz > 0 ? $" ({network.FrequencyMhz} MHz)" : "") + $", {network.Standard}",
@@ -30,6 +40,14 @@ public static class ScanDetails
         if (network.Uptime is { } uptime)
         {
             lines.Add($"Zugangspunkt läuft seit: {Wireless.Duration(uptime)} (laut seinem Zeitzähler)");
+        }
+
+        if (sighting is not null)
+        {
+            lines.Add(sighting.IsNew
+                ? "Sichtbar: neu, im letzten Lauf zum ersten Mal gesehen"
+                : $"Sichtbar: seit {sighting.FirstSeen:HH:mm:ss} in {sighting.SeenRuns} von {sighting.RunsSinceFirst} Läufen"
+                    + (sighting.Present ? "" : $", zuletzt um {sighting.LastSeen:HH:mm:ss}"));
         }
 
         var (same, overlap) = Wireless.ChannelLoad(network, all);

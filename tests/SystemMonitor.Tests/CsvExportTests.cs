@@ -45,7 +45,7 @@ public class CsvExportTests
         Assert.StartsWith("2026-12-20 14:30:00;Heim;AA:BB;6;2,4 GHz;0;;-52;96;", lines[1]);
         Assert.Contains("\"'=Boese;\"", lines[2]);
         Assert.Contains(";2437;40;-52;", lines[2]);
-        Assert.EndsWith(";Acme;X1;100;30", lines[2]);
+        Assert.EndsWith(";Acme;X1;100;30;", lines[2]);
     }
 
     // Bluetooth: Zusatzangaben aus den Sendepaketen erscheinen, fehlende bleiben leer; Dienste stehen in einer Zelle.

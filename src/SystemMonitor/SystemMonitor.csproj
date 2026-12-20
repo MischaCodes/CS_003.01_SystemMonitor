@@ -33,4 +33,11 @@
     <Resource Include="app.ico" />
   </ItemGroup>
 
+  <!-- Hersteller- und Dienstlisten (Quellen siehe README): eingebettet, damit das Programm offline arbeitet. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\oui.tsv.gz" LogicalName="SystemMonitor.oui.tsv.gz" />
+    <EmbeddedResource Include="Resources\bt_companies.tsv" LogicalName="SystemMonitor.bt_companies.tsv" />
+    <EmbeddedResource Include="Resources\bt_services.tsv" LogicalName="SystemMonitor.bt_services.tsv" />
+  </ItemGroup>
+
 </Project>

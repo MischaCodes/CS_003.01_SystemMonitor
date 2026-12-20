@@ -226,7 +226,10 @@ public static class Descriptions
         ["Standard"] = "WLAN-Standard des Zugangspunkts, z. B. 802.11ax (WLAN 6).",
         ["Sicherheit"] = "Verschlüsselung des Netzes. „Offen“ bedeutet: ohne Passwort, jeder kann mitlesen.",
         ["Auslastung"] = "Wie viele Geräte am Zugangspunkt angemeldet sind und wie stark der Kanal belegt ist. „–“: Der Zugangspunkt meldet das nicht (viele Router tun das nicht).",
-        ["Adresse (BSSID)"] = "Hardware-Adresse des einzelnen Zugangspunkts. Ein Netz kann mehrere haben (z. B. je Band)."
+        ["Adresse (BSSID)"] = "Hardware-Adresse des einzelnen Zugangspunkts. Ein Netz kann mehrere haben (z. B. je Band).",
+        ["Status"] = "„Verbunden“: mit diesem Zugangspunkt ist der PC gerade verbunden. „Neu“: im letzten Lauf zum ersten Mal gesehen (erst ab dem zweiten Lauf).",
+        ["Hersteller"] = "Hersteller des Funkchips laut Adresse (IEEE-Liste). Leer bei zufällig vergebenen Adressen, wie sie Telefone und Hotspots nutzen, und bei unbekannten.",
+        ["Sichtbar"] = "Seit wann der Zugangspunkt in den Suchläufen auftaucht und in wie vielen der Läufe seither er zu sehen war, z. B. „seit 14:20:05 (5 von 8)“. Hilft, Dauernetze von Vorbeifahrenden zu trennen."
     };
 
     /// <summary>Erklärungen der Spalten der Bluetooth-Suche.</summary>

@@ -16,7 +16,8 @@ public static class CsvExport
     [
         "Zeit", "Netzwerk", "BSSID", "Kanal", "Band", "Frequenz MHz", "Breite MHz", "Signal dBm", "Signal %", "Standard",
         "Sicherheit", "Anmeldung", "Verschlüsselung", "PMF", "Verbundene Geräte", "Kanalauslastung %", "Datenströme",
-        "Roaming 802.11k", "Roaming 802.11v", "Roaming 802.11r", "Land", "WPS Hersteller", "WPS Modell", "Kennungssignal ms", "Laufzeit Stunden"
+        "Roaming 802.11k", "Roaming 802.11v", "Roaming 802.11r", "Land", "WPS Hersteller", "WPS Modell", "Kennungssignal ms", "Laufzeit Stunden",
+        "Hersteller (laut Adresse)"
     ];
 
     private static readonly string[] BluetoothHeader =
@@ -29,7 +30,7 @@ public static class CsvExport
     /// <summary>CSV der WLAN-Suche, eine Zeile je Zugangspunkt.</summary>
     /// <param name="networks">Die gefundenen Zugangspunkte.</param>
     /// <param name="time">Zeitpunkt der Suche; steht in jeder Zeile.</param>
-    public static string Wifi(IEnumerable<WifiNetwork> networks, DateTime time)
+    public static string Wifi(IEnumerable<WifiNetwork> networks, DateTime time, OuiTable? vendors = null)
     {
         var stamp = Time(time);
         var rows = networks.Select(n =>
@@ -45,7 +46,8 @@ public static class CsvExport
                 x is null ? "" : Bool(x.Roaming11k), x is null ? "" : Bool(x.Roaming11v), x is null ? "" : Bool(x.Roaming11r),
                 x?.Country ?? "", x?.WpsMaker ?? "", x?.WpsModel ?? "",
                 n.BeaconMs > 0 ? Num(n.BeaconMs) : "",
-                n.Uptime is { } up ? ((long)Math.Round(up.TotalHours)).ToString(CultureInfo.InvariantCulture) : ""
+                n.Uptime is { } up ? ((long)Math.Round(up.TotalHours)).ToString(CultureInfo.InvariantCulture) : "",
+                vendors?.Lookup(n.Bssid) ?? ""
             };
         });
         return Build(WifiHeader, rows);

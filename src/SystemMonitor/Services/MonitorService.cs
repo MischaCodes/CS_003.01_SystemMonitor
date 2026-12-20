@@ -86,6 +86,9 @@ public sealed class MonitorService : IDisposable
     /// <summary>Zuletzt bekannter WLAN-Zustand (verbunden ja/nein, Netzwerk) zum Erkennen von Wechseln.</summary>
     private bool? _wasWlanConnected;
 
+    /// <summary>Verbindung beim vorigen Messen; dient dem Erkennen eines Wechsels des Zugangspunkts (Roaming).</summary>
+    private WlanState? _lastConnectedWlan;
+
     // Die letzten Messergebnisse werden von Hintergrundaufgaben geschrieben und vom Takt gelesen.
     private volatile PingResult? _lastGateway;
     private volatile PingResult? _lastInternet;
@@ -647,6 +650,12 @@ public sealed class MonitorService : IDisposable
             return;
         }
         var connected = wlan.Any(w => w.Connected);
+        var current = wlan.FirstOrDefault(w => w.Connected);
+        if (ScanChanges.Roaming(_lastConnectedWlan, current, _lastWifiScan ?? [], OuiTable.Default) is { } roaming)
+        {
+            Raise("WLAN", OsiLayer.PhysicalLink, roaming);
+        }
+        _lastConnectedWlan = current;
         if (_wasWlanConnected is not null && _wasWlanConnected != connected)
         {
             Raise("WLAN", OsiLayer.PhysicalLink, connected

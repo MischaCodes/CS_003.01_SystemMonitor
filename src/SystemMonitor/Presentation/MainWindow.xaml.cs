@@ -111,6 +111,11 @@ public partial class MainWindow : Window
         UsbDriveGrid.ItemsSource = _usbDriveRows;
         BluetoothGrid.ItemsSource = _bluetoothRows;
         WifiGrid.ItemsSource = _wifiRows;
+        foreach (var band in ChannelMap.Bands)
+        {
+            WifiBandBox.Items.Add(band);
+        }
+        WifiBandBox.SelectedIndex = 0;
         BluetoothScanGrid.ItemsSource = _bluetoothScanRows;
         EventGrid.ItemsSource = _events;
 
@@ -173,13 +178,25 @@ public partial class MainWindow : Window
     /// </summary>
     /// <param name="path">Zieldatei (.png).</param>
     /// <param name="tabText">Teil der Reiterüberschrift; null = der erste Reiter bleibt gewählt.</param>
-    public async Task SaveSnapshotAsync(string path, string? tabText)
+    /// <param name="scan">Bei den Scanner-Reitern vorher zweimal suchen, damit Listen und Verläufe etwas zeigen.</param>
+    public async Task SaveSnapshotAsync(string path, string? tabText, bool scan = false)
     {
         await Task.Delay(TimeSpan.FromSeconds(6));   // Messwerte, Adapter und Ping sollen schon da sein.
 
         if (tabText is not null)
         {
             SelectTab(tabText);
+        }
+        if (scan && tabText?.Contains("WLAN", StringComparison.Ordinal) == true)
+        {
+            await RunWifiScanAsync(false);
+            await Task.Delay(1500);
+            await RunWifiScanAsync(false);
+        }
+        else if (scan && tabText?.Contains("Bluetooth", StringComparison.Ordinal) == true)
+        {
+            await RunBluetoothScanAsync(false);
+            await RunBluetoothScanAsync(false);
         }
         UpdateLayout();
         await Task.Delay(TimeSpan.FromSeconds(1));
@@ -1051,7 +1068,13 @@ public partial class MainWindow : Window
     /// <summary>Aktualisiert Adaptertabelle und OSI-Diagnose.</summary>
     private void ApplyNetwork(NetworkSnapshot snapshot)
     {
-        _connectedSsid = snapshot.Wlan.FirstOrDefault(w => w.Connected)?.Ssid ?? "";
+        var connectedWlan = snapshot.Wlan.FirstOrDefault(w => w.Connected);
+        _connectedSsid = connectedWlan?.Ssid ?? "";
+        if (_connectedBssid != (connectedWlan?.Bssid ?? ""))
+        {
+            _connectedBssid = connectedWlan?.Bssid ?? "";
+            UpdateWifiCharts();   // Markierung „verbunden“ nachziehen
+        }
         foreach (var rate in snapshot.Adapters)
         {
             var a = rate.Adapter;
@@ -1172,7 +1195,8 @@ public partial class MainWindow : Window
 
     /// <summary>Eine Zeile der WLAN-Suche (Signal als Text, z. B. „-53 dBm (86 %)“).</summary>
     private sealed record WifiRow(
-        string Ssid, string Signal, int Channel, string Band, string Width, string Standard, string Security, string Load, string Bssid, WifiNetwork Source);
+        string Ssid, string Signal, int Channel, string Band, string Width, string Standard, string Security, string Load, string Bssid,
+        WifiNetwork Source, string Status = "", string Maker = "", string Seen = "");
 
     /// <summary>Eine Zeile der Bluetooth-Suche.</summary>
     private sealed record BluetoothScanRow(
@@ -1220,11 +1244,55 @@ public partial class MainWindow : Window
     /// <summary>Netz, mit dem der PC laut letzter Messung verbunden ist; leer, wenn keines.</summary>
     private string _connectedSsid = "";
 
+    /// <summary>Adresse des Zugangspunkts, mit dem der PC laut letzter Messung verbunden ist; leer, wenn keiner.</summary>
+    private string _connectedBssid = "";
+
+    /// <summary>Merkt sich, wie lange und wie oft jeder Zugangspunkt gesehen wurde, samt Signalverlauf.</summary>
+    private readonly ScanHistory _wifiHistory = new();
+
     /// <summary>Zeigt die Einzelheiten des angeklickten WLAN-Zugangspunkts.</summary>
-    private void OnWifiSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+    private void OnWifiSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
         WifiDetailText.Text = WifiGrid.SelectedItem is WifiRow row
-            ? ScanDetails.Wifi(row.Source, _lastWifi, _connectedSsid)
+            ? ScanDetails.Wifi(row.Source, _lastWifi, _connectedSsid, _wifiHistory.Get(row.Bssid), _connectedBssid, OuiTable.Default)
             : WifiDetailHint;
+        UpdateWifiCharts();
+    }
+
+    /// <summary>Wechsel des angezeigten Bandes in der Kanalbelegung.</summary>
+    private void OnWifiBandChanged(object sender, SelectionChangedEventArgs e) => UpdateWifiCharts();
+
+    /// <summary>Zeichnet Kanalbelegung und Signalverlauf neu (nach Suche, Auswahl, Bandwechsel oder Verbindungswechsel).</summary>
+    private void UpdateWifiCharts()
+    {
+        var selected = (WifiGrid.SelectedItem as WifiRow)?.Bssid ?? "";
+        var band = WifiBandBox.SelectedItem as string ?? ChannelMap.Bands[0];
+        WifiChannelChart.Show(_lastWifi, band, selected, _connectedBssid);
+
+        // Signalverlauf: gewählter und verbundener Zugangspunkt immer, dazu die stärksten (höchstens 6 Linien).
+        var wanted = new List<WifiNetwork>();
+        void Add(WifiNetwork? n)
+        {
+            if (n is not null && wanted.All(w => w.Bssid != n.Bssid) && wanted.Count < 6)
+            {
+                wanted.Add(n);
+            }
+        }
+        Add(_lastWifi.FirstOrDefault(n => n.Bssid == selected));
+        Add(_lastWifi.FirstOrDefault(n => string.Equals(n.Bssid, _connectedBssid, StringComparison.OrdinalIgnoreCase)));
+        foreach (var n in _lastWifi.OrderByDescending(n => n.SignalDbm))
+        {
+            Add(n);
+        }
+        var series = wanted.Select(n => new ChartSeries(
+            (n.Ssid.Length > 0 ? n.Ssid : "(versteckt)") + " " + n.Band,
+            ChannelChart.ColorFor(n.Ssid + "|" + n.Band),
+            _wifiHistory.Series(n.Bssid).Select(v => (double?)v).ToList(),
+            n.Bssid == selected)).ToList();
+        WifiSignalChart.SetSeries(series, -100, -20, "dBm",
+            _wifiHistory.Runs < 2 ? "Der Verlauf braucht mindestens zwei Suchläufe – Wiederholung einschalten." : "",
+            _wifiHistory.Runs < 2 ? "älter" : Math.Min(_wifiHistory.Runs, ScanHistory.MaxRuns) == 2 ? "vor 1 Lauf" : $"vor {Math.Min(_wifiHistory.Runs, ScanHistory.MaxRuns) - 1} Läufen");
+    }
 
     /// <summary>Zeigt die Einzelheiten des angeklickten Bluetooth-Geräts.</summary>
     private void OnBluetoothScanSelectionChanged(object sender, SelectionChangedEventArgs e) =>
@@ -1238,7 +1306,7 @@ public partial class MainWindow : Window
     private DateTime _bluetoothScanTime;
 
     private void OnWifiExportClick(object sender, RoutedEventArgs e) =>
-        WifiScanStatus.Text = SaveCsv("wlan-scan", _wifiScanTime, CsvExport.Wifi(_lastWifi, _wifiScanTime));
+        WifiScanStatus.Text = SaveCsv("wlan-scan", _wifiScanTime, CsvExport.Wifi(_lastWifi, _wifiScanTime, OuiTable.Default));
 
     private void OnBluetoothExportClick(object sender, RoutedEventArgs e) =>
         BluetoothScanStatus.Text = SaveCsv("bluetooth-scan", _bluetoothScanTime, CsvExport.Bluetooth(_lastBluetooth, _bluetoothScanTime));
@@ -1356,9 +1424,15 @@ public partial class MainWindow : Window
             _lastWifi = networks;
             _wifiScanTime = DateTime.Now;
             WifiExportButton.IsEnabled = networks.Count > 0;
+            if (networks.Count > 0 || _wifiHistory.Runs > 0)
+            {
+                // Ein leerer Lauf (WLAN aus) zählt als Lücke in der Messreihe, nicht als „alles weg und wieder neu“.
+                _wifiHistory.Record(_wifiScanTime, networks.Select(n => (n.Bssid, (int?)n.SignalDbm)));
+            }
             _wifiRows.Clear();
             foreach (var n in networks)
             {
+                var seen = _wifiHistory.Get(n.Bssid);
                 _wifiRows.Add(new WifiRow(
                     n.Ssid.Length > 0 ? n.Ssid : "(versteckt)",
                     $"{n.SignalDbm} dBm ({n.SignalPercent} %)",
@@ -1366,9 +1440,14 @@ public partial class MainWindow : Window
                     n.Extra is { ChannelWidthMhz: > 0 } width ? $"{width.ChannelWidthMhz} MHz" : "–",
                     n.Standard, n.Security,
                     n.Extra is { Stations: { } stations } load ? $"{(stations == 1 ? "1 Gerät" : $"{stations} Geräte")}" + (load.UtilizationPercent is { } percent ? $", {percent} %" : "") : "–",
-                    n.Bssid, n));
+                    n.Bssid, n,
+                    string.Equals(n.Bssid, _connectedBssid, StringComparison.OrdinalIgnoreCase) ? "Verbunden"
+                        : seen is { IsNew: true } ? "Neu" : "",
+                    OuiTable.Default.Lookup(n.Bssid),
+                    seen?.Text ?? ""));
             }
             WifiGrid.SelectedItem = _wifiRows.FirstOrDefault(r => r.Bssid == selected);
+            UpdateWifiCharts();
             if (WifiGrid.SelectedItem is null)
             {
                 WifiDetailText.Text = WifiDetailHint;

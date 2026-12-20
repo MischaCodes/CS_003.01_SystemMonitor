@@ -17,6 +17,17 @@ public sealed record DiagnosisReport(string Link, string Network, string Applica
 /// </summary>
 public static class NetworkDiagnosis
 {
+    /// <summary>Zusatz „, Zugangspunkt AA:BB:… (Hersteller)“; leer, wenn die Adresse nicht bekannt ist.</summary>
+    private static string AccessPoint(WlanState wlan)
+    {
+        if (wlan.Bssid.Length == 0)
+        {
+            return "";
+        }
+        var maker = OuiTable.Default.Lookup(wlan.Bssid);
+        return $", Zugangspunkt {wlan.Bssid}" + (maker.Length > 0 ? $" ({maker})" : "");
+    }
+
     /// <summary>Bewertet einen Netzwerkzustand.</summary>
     public static DiagnosisReport Evaluate(NetworkSnapshot snapshot)
     {
@@ -26,7 +37,7 @@ public static class NetworkDiagnosis
         var link = wlan is null
             ? "Kein WLAN-Adapter (nur Kabel/andere)"
             : wlan.Connected
-                ? $"WLAN verbunden mit „{wlan.Ssid}“, Signal {wlan.SignalPercent} %, {wlan.RxMbps}/{wlan.TxMbps} Mbit/s (Empfang/Senden)"
+                ? $"WLAN verbunden mit „{wlan.Ssid}“, Signal {wlan.SignalPercent} %, {wlan.RxMbps}/{wlan.TxMbps} Mbit/s (Empfang/Senden)" + AccessPoint(wlan)
                 : "WLAN NICHT verbunden";
 
         // Schicht 3: Router und Internet per Ping.

@@ -16,8 +16,8 @@ namespace SystemMonitor.Presentation;
 /// schaltet zurück und vergleicht die Lüfterkennlinie mit dem Zustand vorher. Ergebnis in <c>fan-percent-test.txt</c>.</item>
 /// <item><c>--restart</c> (intern): Start durch das Programm selbst, z. B. mit Administratorrechten; wartet kurz auf das Ende
 /// der alten Instanz. Das Programm läuft sonst nur einmal (Singleton); die Prüfmodi sind davon ausgenommen.</item>
-/// <item><c>--snapshot &lt;Datei.png&gt; [--tab &lt;Text&gt;]</c>: öffnet das Fenster, wählt den Reiter, dessen Überschrift den Text enthält,
-/// markiert dort die zweite Zeile, speichert das Fenster als Bild und beendet das Programm. So lässt sich das Aussehen prüfen.</item>
+/// <item><c>--snapshot &lt;Datei.png&gt; [--tab &lt;Text&gt;] [--scan]</c>: öffnet das Fenster, wählt den Reiter, dessen Überschrift den Text enthält,
+/// markiert dort die zweite Zeile, speichert das Fenster als Bild und beendet das Programm. Mit <c>--scan</c> suchen die Scanner-Reiter vorher zweimal. So lässt sich das Aussehen prüfen.</item>
 /// </list>
 /// </summary>
 public partial class App : System.Windows.Application
@@ -103,7 +103,7 @@ public partial class App : System.Windows.Application
         // Prüfmodus „Bild“: Fenster nach einigen Sekunden als PNG speichern und beenden.
         if (snapshot is not null)
         {
-            _ = window.SaveSnapshotAsync(snapshot, ArgumentAfter(e.Args, "--tab"));
+            _ = window.SaveSnapshotAsync(snapshot, ArgumentAfter(e.Args, "--tab"), e.Args.Contains("--scan"));
         }
     }
 
@@ -278,7 +278,7 @@ public partial class App : System.Windows.Application
         lines.AddRange((network?.Adapters ?? []).Select(a =>
             $"{a.Adapter.Name} [{a.Adapter.Kind}] {(a.Adapter.IsUp ? "aktiv" : "getrennt")} {Formatter.LinkSpeed(a.Adapter.SpeedBitsPerSecond)} ↓{Formatter.Rate(a.DownBytesPerSecond)} ↑{Formatter.Rate(a.UpBytesPerSecond)} {a.Adapter.Address}"));
         lines.Add("--- WLAN");
-        lines.AddRange((network?.Wlan ?? []).Select(w => $"{w.InterfaceName}: verbunden={w.Connected} SSID={w.Ssid} Signal={w.SignalPercent}% Rx={w.RxMbps} Tx={w.TxMbps} Mbit/s"));
+        lines.AddRange((network?.Wlan ?? []).Select(w => $"{w.InterfaceName}: verbunden={w.Connected} SSID={w.Ssid} Signal={w.SignalPercent}% Rx={w.RxMbps} Tx={w.TxMbps} Mbit/s Zugangspunkt={w.Bssid} ({Domain.OuiTable.Default.Lookup(w.Bssid)})"));
         lines.Add($"Ping Router: {network?.Gateway}  Internet: {network?.Internet}  DNS: {network?.DnsOk}");
         lines.Add($"--- USB ({usb.Count})");
         lines.AddRange(usb.Select(u => $"{u.Name} | {u.Maker} | {u.Status}"));
@@ -292,15 +292,15 @@ public partial class App : System.Windows.Application
         lines.Add($"WLAN, zweiter automatischer Lauf: {(await monitor.ScanWifiAsync(default, true)).Count} Zugangspunkte");
         lines.Add($"--- WLAN-Scanner ({wifi.Count})");
         lines.AddRange(wifi.Select(w =>
-            $"{(w.Ssid.Length > 0 ? w.Ssid : "(versteckt)")} | {w.Bssid} | Kanal {w.Channel} ({w.Band}) | {w.SignalDbm} dBm / {w.SignalPercent} % | {w.Standard} | {w.Security}"));
+            $"{(w.Ssid.Length > 0 ? w.Ssid : "(versteckt)")} | {w.Bssid} | Kanal {w.Channel} ({w.Band}) | {w.SignalDbm} dBm / {w.SignalPercent} % | {w.Standard} | {w.Security} | Hersteller: {Domain.OuiTable.Default.Lookup(w.Bssid)}"));
         foreach (var ap in wifi.Take(2))
         {
             lines.Add($"--- Einzelheiten zu {ap.Bssid}");
-            lines.AddRange(Domain.ScanDetails.Wifi(ap, wifi, "").Split(Environment.NewLine));
+            lines.AddRange(Domain.ScanDetails.Wifi(ap, wifi, "", null, "", Domain.OuiTable.Default).Split(Environment.NewLine));
         }
         // CSV-Export zur Kontrolle neben den Bericht legen.
         await File.WriteAllTextAsync(Path.Combine(Infrastructure.Storage.DataDir, "wlan-scan-test.csv"),
-            Domain.CsvExport.Wifi(wifi, DateTime.Now), new System.Text.UTF8Encoding(true));
+            Domain.CsvExport.Wifi(wifi, DateTime.Now, Domain.OuiTable.Default), new System.Text.UTF8Encoding(true));
         var bluetooth = await monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(8));
         await File.WriteAllTextAsync(Path.Combine(Infrastructure.Storage.DataDir, "bluetooth-scan-test.csv"),
             Domain.CsvExport.Bluetooth(bluetooth, DateTime.Now), new System.Text.UTF8Encoding(true));

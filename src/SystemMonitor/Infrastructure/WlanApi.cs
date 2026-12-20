@@ -184,7 +184,8 @@ public sealed class WlanApi : IDisposable
             return new WlanState(info.Description, true, ssid,
                 (int)attrs.Association.SignalQuality,
                 (int)(attrs.Association.RxRate / 1000),
-                (int)(attrs.Association.TxRate / 1000));
+                (int)(attrs.Association.TxRate / 1000),
+                Wireless.Address(attrs.Association.Bssid));
         }
         finally
         {

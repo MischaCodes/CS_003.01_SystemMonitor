@@ -55,9 +55,10 @@ public static class BluetoothNames
         [0xFEF3] = "Google"
     };
 
-    /// <summary>Name des Herstellers zur Kennung; leer, wenn sie nicht in der Liste steht.</summary>
+    /// <summary>Name des Herstellers zur Kennung: erst die kurzen deutschen Namen, dann die vollständige Liste der Bluetooth SIG; leer, wenn unbekannt.</summary>
     /// <param name="companyId">Hersteller-Kennung (16 Bit).</param>
-    public static string Company(int companyId) => Companies.GetValueOrDefault(companyId, "");
+    public static string Company(int companyId) =>
+        Companies.TryGetValue(companyId, out var shortName) ? shortName : BluetoothTables.Company(companyId);
 
     /// <summary>Kennung als Text, z. B. „0x004C“.</summary>
     /// <param name="companyId">Hersteller-Kennung.</param>
@@ -74,7 +75,12 @@ public static class BluetoothNames
         if (text.StartsWith("0000", StringComparison.Ordinal) && text.EndsWith("-0000-1000-8000-00805f9b34fb", StringComparison.Ordinal))
         {
             var id = Convert.ToInt32(text.Substring(4, 4), 16);
-            return Services.TryGetValue(id, out var name) ? name : $"0x{id:X4}";
+            if (Services.TryGetValue(id, out var name))
+            {
+                return name;
+            }
+            var listed = BluetoothTables.Service(id);
+            return listed.Length > 0 ? listed : $"0x{id:X4}";
         }
         return text;
     }

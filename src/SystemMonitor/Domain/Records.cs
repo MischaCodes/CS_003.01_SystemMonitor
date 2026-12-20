@@ -46,7 +46,8 @@ public sealed record DiskDetails(string Name, string Bus, long SizeBytes, IReadO
 /// <param name="SignalPercent">Signalqualität 0–100 %.</param>
 /// <param name="RxMbps">Empfangsrate laut Funkverbindung (Mbit/s).</param>
 /// <param name="TxMbps">Senderate laut Funkverbindung (Mbit/s).</param>
-public sealed record WlanState(string InterfaceName, bool Connected, string Ssid, int SignalPercent, int RxMbps, int TxMbps);
+/// <param name="Bssid">Adresse des Zugangspunkts, mit dem der Adapter gerade verbunden ist (leer, wenn getrennt).</param>
+public sealed record WlanState(string InterfaceName, bool Connected, string Ssid, int SignalPercent, int RxMbps, int TxMbps, string Bssid = "");
 
 /// <summary>Momentaufnahme eines Netzwerkadapters; Byte-Zähler sind seit Windows-Start aufsummiert.</summary>
 public sealed record AdapterSnapshot(

@@ -244,6 +244,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                         <Button x:Name="WifiScanButton" Style="{StaticResource FlatButton}" Margin="0" Content="WLAN-Netze suchen"
@@ -260,18 +261,47 @@
                     <DataGrid x:Name="WifiGrid" Grid.Row="1" SelectionChanged="OnWifiSelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Netzwerk" Binding="{Binding Ssid}" Width="2*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto"/>
                             <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
                             <DataGridTextColumn Header="Kanal" Binding="{Binding Channel}" Width="Auto"/>
                             <DataGridTextColumn Header="Band" Binding="{Binding Band}" Width="Auto"/>
                             <DataGridTextColumn Header="Breite" Binding="{Binding Width}" Width="Auto"/>
-                            <DataGridTextColumn Header="Standard" Binding="{Binding Standard}" Width="*"/>
-                            <DataGridTextColumn Header="Sicherheit" Binding="{Binding Security}" Width="*"/>
+                            <DataGridTextColumn Header="Standard" Binding="{Binding Standard}" Width="Auto"/>
+                            <DataGridTextColumn Header="Sicherheit" Binding="{Binding Security}" Width="Auto"/>
                             <DataGridTextColumn Header="Auslastung" Binding="{Binding Load}" Width="Auto"/>
-                            <DataGridTextColumn Header="Adresse (BSSID)" Binding="{Binding Bssid}" Width="*"/>
+                            <DataGridTextColumn Header="Adresse (BSSID)" Binding="{Binding Bssid}" Width="Auto"/>
+                            <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
+                            <DataGridTextColumn Header="Sichtbar" Binding="{Binding Seen}" Width="Auto"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <!-- Kanalübersicht (links) und Signalverlauf (rechts). -->
+                    <Grid Grid.Row="2" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Margin="0,0,3,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <TextBlock Text="Kanalbelegung" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               ToolTip="Jeder Zugangspunkt ist eine Fläche: so breit wie sein Kanal, so hoch wie sein Signal. Wo Flächen sich überdecken, stören sich die Netze. Freie Stellen sind gute Kanäle für den eigenen Router. Der Punkt ● markiert den Zugangspunkt, mit dem dieser PC verbunden ist."/>
+                                    <ComboBox x:Name="WifiBandBox" Width="100" HorizontalAlignment="Right" IsEditable="False"
+                                              SelectionChanged="OnWifiBandChanged" ToolTip="Frequenzband, das die Kanalbelegung zeigt."/>
+                                </DockPanel>
+                                <ui:ChannelChart x:Name="WifiChannelChart" Height="150"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="1" Margin="3,0,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
+                                           Text="Signalverlauf (dBm je Suchlauf)"
+                                           ToolTip="Das Signal der stärksten Zugangspunkte über die letzten Suchläufe, das gewählte Netz dick. Am besten mit eingeschalteter Wiederholung: So werden Schwankungen und Funklöcher sichtbar. Lücken heißen: in diesem Lauf nicht gefunden."/>
+                                <ui:SeriesChart x:Name="WifiSignalChart" Height="150"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                     <!-- Einzelheiten zum gewählten Zugangspunkt. -->
-                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                    <Border Grid.Row="3" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
                         <TextBlock x:Name="WifiDetailText" TextWrapping="Wrap" Text="Netz in der Liste anklicken, um Einzelheiten zu sehen."/>
                     </Border>
                 </Grid>
