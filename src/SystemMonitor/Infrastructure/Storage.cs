@@ -9,13 +9,13 @@ namespace SystemMonitor.Infrastructure;
 public static class Storage
 {
     /// <summary>Name des Projektordners im Datenbereich.</summary>
-    private const string ProjectName = "CS_003.03_SystemMonitor";
+    private const string ProjectName = "CS_003.01_SystemMonitor";
 
     /// <summary>Schützt die Protokolldatei vor gleichzeitigem Schreiben aus mehreren Threads.</summary>
     private static readonly object LogLock = new();
 
     /// <summary>
-    /// Datenordner: %MWG_DATASPACE%\CS_003.03_SystemMonitor.
+    /// Datenordner: %MWG_DATASPACE%\CS_003.01_SystemMonitor.
     /// Ist die Umgebungsvariable nicht gesetzt, wird D:\Dataspace verwendet.
     /// </summary>
     public static string DataDir

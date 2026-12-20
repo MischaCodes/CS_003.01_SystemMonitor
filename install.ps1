@@ -12,7 +12,7 @@
     Installieren: baut die Release-Version (dotnet publish), kopiert sie nach
     %LOCALAPPDATA%\Programs\SystemMonitor, legt eine Startmenue-Verknuepfung an und startet auf Wunsch.
     Deinstallieren (-Uninstall): beendet das Programm und entfernt Programmordner, Verknuepfungen
-    und Autostart. Die Daten (CS_003.03_SystemMonitor, u. a. das Ereignisprotokoll) bleiben erhalten, ausser mit -RemoveData.
+    und Autostart. Die Daten (CS_003.01_SystemMonitor, u. a. das Ereignisprotokoll) bleiben erhalten, ausser mit -RemoveData.
     Mit -WhatIf wird nur angezeigt, was passieren wuerde.
 
     Mit -PawnIO wird zusaetzlich der Treiber PawnIO (namazso.PawnIO) per winget installiert. Er ist ein Kernel-Treiber
@@ -57,7 +57,7 @@ $ErrorActionPreference = 'Stop'
 $App      = 'SystemMonitor'
 $Exe      = 'SystemMonitor.exe'
 $Project  = 'src\SystemMonitor\SystemMonitor.csproj'
-$DataName = 'CS_003.03_SystemMonitor'
+$DataName = 'CS_003.01_SystemMonitor'
 $Root     = $PSScriptRoot
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 

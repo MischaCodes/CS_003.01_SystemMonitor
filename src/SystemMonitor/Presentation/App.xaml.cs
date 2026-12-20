@@ -108,7 +108,7 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>Eindeutiger Name der Einzelinstanz-Sperre.</summary>
-    private const string InstanceName = "CS_003.03_SystemMonitor";
+    private const string InstanceName = "CS_003.01_SystemMonitor";
 
     /// <summary>Hält die Sperre, solange das Programm läuft.</summary>
     private Infrastructure.SingleInstance? _single;

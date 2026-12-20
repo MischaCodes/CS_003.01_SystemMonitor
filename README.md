@@ -1,4 +1,4 @@
-# CS_003.03_SystemMonitor
+# CS_003.01_SystemMonitor
 
 Echtzeit-Überwachung des eigenen Windows-PCs (entwickelt für den MSI Titan 18 HX AI A2XWIG):
 Sensoren (Temperaturen, Lüfter, Spannungen, Leistung, Auslastung), Netzwerk mit WLAN-Ausfalldiagnose und USB-Geräte.
@@ -150,7 +150,7 @@ Voraussetzung: .NET-9-SDK (wird bei Bedarf automatisch installiert). Weitere Sch
 
 ## Daten
 
-`%MWG_DATASPACE%\CS_003.03_SystemMonitor\` (ohne Variable: `D:\Dataspace\CS_003.03_SystemMonitor\`):
+`%MWG_DATASPACE%\CS_003.01_SystemMonitor\` (ohne Variable: `D:\Dataspace\CS_003.01_SystemMonitor\`):
 
 - `ereignisse.log` – alle Ereignisse mit Zeit, Bereich, OSI-Schicht und Text (Tabulator-getrennt).
 - `cooler-boost-an.marker` – nur vorhanden, solange Cooler Boost von diesem Programm eingeschaltet ist (Absturzschutz).
@@ -200,4 +200,4 @@ altes Symbol, hilft es, die angeheftete Verknüpfung zu lösen und neu anzuhefte
 
 ## Quelltext
 
-GitHub: `MischaCodes/CS_003.03_SystemMonitor` (Zweig `main`).
+GitHub: `MischaCodes/CS_003.01_SystemMonitor` (Zweig `main`).
