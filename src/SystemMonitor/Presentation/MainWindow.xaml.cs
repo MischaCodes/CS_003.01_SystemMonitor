@@ -438,13 +438,26 @@ public partial class MainWindow : Window
             BoostProgress.Visibility = Visibility.Collapsed;
         }
 
+        // Schutzabfrage für die Firmware: Auf nicht getesteten Controllern bleibt nur 100 % (Cooler Boost) wählbar.
+        var support = FanSupport.Evaluate(state.Firmware, Storage.LoadApprovedFirmware());
+        if (state.Available && FanPercentBox.IsEnabled != support.AllowsPercentControl)
+        {
+            FanPercentBox.IsEnabled = support.AllowsPercentControl;
+            if (!support.AllowsPercentControl)
+            {
+                _fillingFanPercent = true;
+                FanPercentBox.SelectedIndex = 0;   // 100 %
+                _fillingFanPercent = false;
+            }
+        }
+
         if (!_boostBusy)
         {
             BoostButton.IsEnabled = state.Available && state.CoolerBoost is not null;
             BoostButton.Content = IsFanOverrideActive(state)
                 ? "Zurück zur automatischen Regelung"
                 : $"Lüfter auf {SelectedFanPercent} % festsetzen";
-            FanMessageText.Text = state.Message;
+            FanMessageText.Text = state.Message.Length > 0 ? state.Message : support.Message;
         }
     }
 

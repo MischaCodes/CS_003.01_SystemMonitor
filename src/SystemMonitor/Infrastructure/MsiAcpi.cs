@@ -58,6 +58,9 @@ public sealed class MsiAcpi
     /// <summary>Die WMI-Instanz der MSI-Schnittstelle; null, solange nicht geöffnet.</summary>
     private ManagementObject? _instance;
 
+    /// <summary>Firmware-Angabe des Controllers (erst nach dem ersten <see cref="Read"/> bekannt, sonst leer).</summary>
+    public string Firmware => _firmware ?? "";
+
     /// <summary>Wahr, wenn <see cref="TryOpen"/> erfolgreich war.</summary>
     public bool IsOpen => _instance is not null;
 
@@ -337,12 +340,26 @@ public sealed class MsiAcpi
                 error = Error.Length > 0 ? Error : "Die MSI-Schnittstelle ist nicht geöffnet.";
                 return false;
             }
+
+            // Schutzabfrage: nur für getestete Controller-Plattformen schreiben (siehe FanSupport).
+            var support = FanSupport.Evaluate(Firmware, Storage.LoadApprovedFirmware());
+            if (!support.AllowsPercentControl)
+            {
+                error = support.Message;
+                return false;
+            }
             try
             {
                 backup ??= ReadBackupLocked();
                 if (backup is null)
                 {
                     error = "Die aktuelle Lüfterkennlinie ist nicht lesbar – es wird nichts verändert.";
+                    return false;
+                }
+                if (!FanPlan.IsPlausible(backup))
+                {
+                    error = "Die gelesene Lüfterkennlinie sieht ungewöhnlich aus (" + backup.Serialize() +
+                            ") – die Registerbelegung dieses Geräts weicht wohl ab. Es wird nichts verändert.";
                     return false;
                 }
 

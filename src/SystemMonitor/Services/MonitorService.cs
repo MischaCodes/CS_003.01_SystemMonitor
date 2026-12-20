@@ -348,6 +348,15 @@ public sealed class MonitorService : IDisposable
                 return SetCoolerBoostLocked(true, out error);
             }
 
+            // Schutzabfrage zuerst: auf nicht getesteten Controller-Plattformen wird die Kennlinie nicht einmal gelesen.
+            var support = FanSupport.Evaluate(_fans.Firmware, Storage.LoadApprovedFirmware());
+            if (!support.AllowsPercentControl)
+            {
+                error = support.Message;
+                Raise("Lüfter", OsiLayer.None, $"Feste Lüfterdrehzahl gesperrt: {error}");
+                return false;
+            }
+
             // 60 bis 99 %: Cooler Boost würde die Kennlinie übersteuern, also zuerst aus.
             if (_fans.Read().CoolerBoost == true && !SetCoolerBoostLocked(false, out error))
             {

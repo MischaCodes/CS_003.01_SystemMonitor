@@ -49,6 +49,34 @@ public static class FanPlan
         _ => null
     };
 
+    /// <summary>Höchster Wert, der in der Kennlinie vorkommen darf (der Controller rechnet bis 150 %).</summary>
+    public const int MaxTableValue = 150;
+
+    /// <summary>
+    /// Prüft, ob eine gelesene Kennlinie so aussieht, wie der Controller sie auf dem getesteten Gerät liefert: je sieben Werte
+    /// von 0 bis 150, mit steigender Temperatur nie fallend. Bei einer anderen Registerbelegung wären die gelesenen Bytes
+    /// meist Zufallswerte, die diese Prüfung nicht bestehen – dann wird nichts geschrieben.
+    /// </summary>
+    /// <param name="backup">Die gelesene Kennlinie.</param>
+    public static bool IsPlausible(FanBackup backup) =>
+        IsPlausibleTable(backup.Cpu) && IsPlausibleTable(backup.Gpu);
+
+    private static bool IsPlausibleTable(byte[] table)
+    {
+        if (table.Length != TableSize || table.Any(v => v > MaxTableValue))
+        {
+            return false;
+        }
+        for (var i = 1; i < table.Length; i++)
+        {
+            if (table[i] < table[i - 1])
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>Wahr, wenn der Wert die Höchstdrehzahl bedeutet und deshalb Cooler Boost benutzt wird.</summary>
     /// <param name="percent">Gewünschte Drehzahl in Prozent.</param>
     public static bool UsesCoolerBoost(int percent) => percent >= MaxPercent;

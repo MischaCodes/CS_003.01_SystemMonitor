@@ -65,6 +65,23 @@ public static class Storage
         }
     }
 
+    /// <summary>
+    /// Liest die vom Benutzer freigegebenen Controller-Firmware-Versionen aus <c>luefter-freigabe.txt</c> (eine je Zeile,
+    /// Zeilen mit „#“ sind Kommentare). Leer, wenn die Datei fehlt.
+    /// </summary>
+    public static IReadOnlyList<string> LoadApprovedFirmware()
+    {
+        try
+        {
+            return File.ReadAllLines(Path.Combine(DataDir, "luefter-freigabe.txt"))
+                .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToArray();
+        }
+        catch (Exception)
+        {
+            return Array.Empty<string>();
+        }
+    }
+
     /// <summary>Datei mit der Sicherung der Lüfterkennlinie; existiert nur, solange eine feste Drehzahl eingestellt ist.</summary>
     public static string FanBackupFile => Path.Combine(DataDir, "luefter-sicherung.txt");
 

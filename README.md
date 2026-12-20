@@ -84,6 +84,22 @@ zurück und stellt bei einer Abweichung sofort den alten Zustand wieder her. Bei
 wird die ursprüngliche Kennlinie zurückgeschrieben; nach hartem Beenden macht das der nächste Start anhand der Sicherungsdatei.
 Wird die Einstellung vom Controller oder von MSI Center zurückgesetzt, merkt das Programm es innerhalb von fünf Sekunden.
 
+**Schutzabfrage für die Firmware:** Die Register der Lüfterkennlinie sind nicht dokumentiert, sondern an einem Gerät abgelesen
+(MSI Titan 18 HX AI A2XWIG, Controller-Firmware `1824EMS1.108`). Eine andere Plattform könnte dieselben Adressen anders belegen. Deshalb
+gibt es drei Stufen (`FanSupport`):
+
+| Firmware des Controllers | Feste Drehzahl in Prozent |
+|---|---|
+| getestete Version (`1824EMS1.108`) oder von dir freigegebene | voll freigegeben |
+| gleiche Plattform, andere Version (z. B. `1824EMS1.109` nach einem BIOS-Update) | erlaubt, aber die gelesene Kennlinie muss plausibel sein (je sieben Werte von 0 bis 150, nie fallend); sonst wird nichts geschrieben. Die Oberfläche zeigt einen Hinweis. |
+| andere Plattform (z. B. `17L2EMS1`) oder Firmware nicht lesbar | gesperrt; die Auswahl bleibt auf 100 % (Cooler Boost), Anzeigen funktionieren weiter |
+
+Nach einem BIOS-/Controller-Update gilt also zunächst die zweite Stufe. Wer sicher gehen will, führt als Administrator
+`SystemMonitor.exe --fan-percent-test` aus; war der Test erfolgreich, trägt man die Version (z. B. `1824EMS1.109`) in die Datei
+`luefter-freigabe.txt` im Datenordner ein (eine Version je Zeile, `#` für Kommentare). Sie gilt dann als geprüft. Dauerhaft in die
+Liste der getesteten Versionen gehört sie in `FanSupport.TestedVersions`. Unabhängig von der Stufe wird jeder geschriebene Wert
+zurückgelesen und bei Abweichung der alte Zustand sofort wiederhergestellt.
+
 **Prozentanzeige der Lüfter:** Der Controller meldet nur U/min. Die Prozentzahl ist die Drehzahl im Verhältnis zur höchsten bisher
 gesehenen (Startwert 5700 U/min, wird bei höheren Werten nachgeführt und in `luefter-maximum.txt` gemerkt). Sie ist daher eine
 Näherung, die nach einmal Höchstdrehzahl genau ist.
