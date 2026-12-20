@@ -781,10 +781,11 @@ public sealed class MonitorService : IDisposable
 
     /// <summary>Sucht WLAN-Netze in der Umgebung (dauert etwa 4 Sekunden), stärkste zuerst.</summary>
     /// <param name="token">Zum Abbrechen.</param>
-    public async Task<List<WifiNetwork>> ScanWifiAsync(CancellationToken token = default)
+    /// <param name="automatic">Wahr bei einem automatisch wiederholten Lauf: dann steht nur bei Änderungen etwas im Protokoll.</param>
+    public async Task<List<WifiNetwork>> ScanWifiAsync(CancellationToken token = default, bool automatic = false)
     {
         var result = await _wifiScanner.ScanAsync(token);
-        LogScan("WLAN-Scan", ScanChanges.Wifi(_lastWifiScan, result), result.Count);
+        LogScan("WLAN-Scan", ScanChanges.Wifi(_lastWifiScan, result), result.Count, automatic);
         if (result.Count > 0)
         {
             _lastWifiScan = result;   // Ein leerer Lauf (WLAN aus) soll nicht alles als „verschwunden“ gelten lassen.
@@ -805,8 +806,13 @@ public sealed class MonitorService : IDisposable
     /// <param name="source">Bereich im Protokoll.</param>
     /// <param name="texts">Zusammenfassung zuerst, danach die einzelnen Funde.</param>
     /// <param name="found">Anzahl der Funde im Lauf.</param>
-    private void LogScan(string source, List<string> texts, int found)
+    /// <param name="automatic">Automatischer Lauf: Ohne Änderung (nur die Zusammenfassung) wird nichts geschrieben.</param>
+    private void LogScan(string source, List<string> texts, int found, bool automatic)
     {
+        if (automatic && texts.Count <= 1)
+        {
+            return;
+        }
         foreach (var text in found == 0 ? texts.Take(1) : texts)
         {
             Raise(source, OsiLayer.None, text);
@@ -816,10 +822,11 @@ public sealed class MonitorService : IDisposable
     /// <summary>Sucht die angegebene Zeit lang Bluetooth-Geräte in der Umgebung, stärkstes Signal zuerst.</summary>
     /// <param name="duration">Dauer der Suche.</param>
     /// <param name="token">Zum Abbrechen.</param>
-    public async Task<List<BluetoothDevice>> ScanBluetoothNearbyAsync(TimeSpan duration, CancellationToken token = default)
+    /// <param name="automatic">Wahr bei einem automatisch wiederholten Lauf: dann steht nur bei Änderungen etwas im Protokoll.</param>
+    public async Task<List<BluetoothDevice>> ScanBluetoothNearbyAsync(TimeSpan duration, CancellationToken token = default, bool automatic = false)
     {
         var result = await _bluetooth.ScanAsync(duration, token);
-        LogScan("Bluetooth-Scan", ScanChanges.Bluetooth(_lastBluetoothScan, result), result.Count);
+        LogScan("Bluetooth-Scan", ScanChanges.Bluetooth(_lastBluetoothScan, result), result.Count, automatic);
         if (result.Count > 0)
         {
             _lastBluetoothScan = result;

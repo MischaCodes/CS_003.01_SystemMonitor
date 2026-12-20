@@ -121,6 +121,8 @@ public class ScanDetailsTests
         var a = Ap("Heim", "AA", 6, "2,4 GHz", -52);
         var b = Ap("Heim", "BB", 100, "5 GHz", -80);
         var text = ScanDetails.Wifi(a, new[] { a, b }, "Heim");
+        var one = ScanDetails.Wifi(a with { Extra = new WifiExtras(80, 1, 5, "", false, false, false, "", "", "", "", "", "", 0) }, new[] { a }, "");
+        Assert.Contains("Auslastung: 1 verbundenes Gerät, Kanal zu 5 %", one);
         Assert.Contains("mit diesem PC verbunden", text);
         Assert.Contains("sehr gut", text);
         Assert.Contains("1 Tage 6 Std.", text);

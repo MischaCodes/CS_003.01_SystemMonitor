@@ -155,7 +155,12 @@ public partial class MainWindow : Window
         _monitor.UsbDrivesUpdated += d => Dispatcher.BeginInvoke(() => ApplyUsbDrives(d));
         _monitor.BluetoothUpdated += b => Dispatcher.BeginInvoke(() => ApplyBluetooth(b));
         _monitor.EventOccurred += e => Dispatcher.BeginInvoke(() => AddEvent(e));
-        Closed += (_, _) => _monitor.Dispose();
+        Closed += (_, _) =>
+        {
+            _wifiAuto?.Cancel();
+            _bluetoothAuto?.Cancel();
+            _monitor.Dispose();
+        };
 
         _monitor.Start();
     }
@@ -1227,17 +1232,84 @@ public partial class MainWindow : Window
             ? ScanDetails.Bluetooth(row.Source)
             : BluetoothDetailHint;
 
-    /// <summary>Sucht WLAN-Netze (dauert etwa 4 Sekunden) und zeigt sie, stärkstes Signal zuerst.</summary>
-    private async void OnWifiScanClick(object sender, RoutedEventArgs e)
+    /// <summary>Pause zwischen dem Ende einer Suche und der nächsten bei automatischer Wiederholung.</summary>
+    private static readonly TimeSpan AutoScanInterval = TimeSpan.FromSeconds(30);
+
+    /// <summary>Dauer einer Bluetooth-Suche.</summary>
+    private static readonly TimeSpan BluetoothScanDuration = TimeSpan.FromSeconds(10);
+
+    /// <summary>Beendet die automatische Wiederholung der WLAN-Suche (null, wenn sie nicht läuft).</summary>
+    private CancellationTokenSource? _wifiAuto;
+
+    /// <summary>Beendet die automatische Wiederholung der Bluetooth-Suche (null, wenn sie nicht läuft).</summary>
+    private CancellationTokenSource? _bluetoothAuto;
+
+    private void OnWifiScanClick(object sender, RoutedEventArgs e) => _ = RunWifiScanAsync(false);
+
+    private void OnBluetoothScanClick(object sender, RoutedEventArgs e) => _ = RunBluetoothScanAsync(false);
+
+    /// <summary>Haken „Automatisch wiederholen“ der WLAN-Suche umgelegt: Schleife starten oder beenden.</summary>
+    private void OnWifiAutoChanged(object sender, RoutedEventArgs e) =>
+        ToggleAuto(ref _wifiAuto, WifiAutoScan.IsChecked == true, RunWifiScanAsync);
+
+    /// <summary>Haken „Automatisch wiederholen“ der Bluetooth-Suche umgelegt: Schleife starten oder beenden.</summary>
+    private void OnBluetoothAutoChanged(object sender, RoutedEventArgs e) =>
+        ToggleAuto(ref _bluetoothAuto, BluetoothAutoScan.IsChecked == true, RunBluetoothScanAsync);
+
+    /// <summary>Startet die Wiederholschleife (erste Suche sofort) oder bricht sie ab.</summary>
+    /// <param name="source">Verweis auf die Abbruchquelle der Schleife.</param>
+    /// <param name="on">Wahr = einschalten.</param>
+    /// <param name="scan">Die Suche; bekommt „automatisch“ = wahr.</param>
+    private static void ToggleAuto(ref CancellationTokenSource? source, bool on, Func<bool, Task> scan)
     {
+        source?.Cancel();
+        source = null;
+        if (!on)
+        {
+            return;
+        }
+        var cts = source = new CancellationTokenSource();
+        _ = AutoLoopAsync(scan, cts.Token);
+    }
+
+    /// <summary>Sucht, wartet 30 Sekunden, sucht wieder – bis der Haken entfernt wird oder das Fenster schließt.</summary>
+    private static async Task AutoLoopAsync(Func<bool, Task> scan, CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await scan(true);
+                await Task.Delay(AutoScanInterval, token);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Haken entfernt oder Fenster geschlossen: Schleife endet.
+        }
+    }
+
+    /// <summary>Statusanhang bei eingeschalteter Wiederholung: Uhrzeit der nächsten Suche (30 Sekunden nach dem Ende dieser).</summary>
+    /// <param name="autoOn">Ob der Haken „Automatisch wiederholen“ gesetzt ist.</param>
+    private static string NextText(bool autoOn) =>
+        autoOn ? $" Nächste Suche um {DateTime.Now + AutoScanInterval:HH:mm:ss}." : "";
+
+    /// <summary>Sucht WLAN-Netze (dauert etwa 4 Sekunden) und zeigt sie, stärkstes Signal zuerst; die Auswahl bleibt erhalten.</summary>
+    /// <param name="automatic">Aus der Wiederholschleife aufgerufen.</param>
+    private async Task RunWifiScanAsync(bool automatic)
+    {
+        if (!WifiScanButton.IsEnabled)
+        {
+            return;   // läuft schon
+        }
         WifiScanButton.IsEnabled = false;
         WifiScanStatus.Text = "Suche läuft ...";
         try
         {
-            var networks = await _monitor.ScanWifiAsync();
+            var networks = await _monitor.ScanWifiAsync(default, automatic);
+            var selected = (WifiGrid.SelectedItem as WifiRow)?.Bssid;
             _lastWifi = networks;
             _wifiRows.Clear();
-            WifiDetailText.Text = WifiDetailHint;
             foreach (var n in networks)
             {
                 _wifiRows.Add(new WifiRow(
@@ -1246,17 +1318,22 @@ public partial class MainWindow : Window
                     n.Channel, n.Band,
                     n.Extra is { ChannelWidthMhz: > 0 } width ? $"{width.ChannelWidthMhz} MHz" : "–",
                     n.Standard, n.Security,
-                    n.Extra is { Stations: { } stations } load ? $"{stations} Geräte" + (load.UtilizationPercent is { } percent ? $", {percent} %" : "") : "–",
+                    n.Extra is { Stations: { } stations } load ? $"{(stations == 1 ? "1 Gerät" : $"{stations} Geräte")}" + (load.UtilizationPercent is { } percent ? $", {percent} %" : "") : "–",
                     n.Bssid, n));
             }
+            WifiGrid.SelectedItem = _wifiRows.FirstOrDefault(r => r.Bssid == selected);
+            if (WifiGrid.SelectedItem is null)
+            {
+                WifiDetailText.Text = WifiDetailHint;
+            }
             var names = networks.Select(n => n.Ssid).Distinct().Count();
-            WifiScanStatus.Text = networks.Count == 0
+            WifiScanStatus.Text = (networks.Count == 0
                 ? "Keine Netze gefunden (kein WLAN-Adapter oder WLAN ausgeschaltet)."
-                : $"{networks.Count} Zugangspunkte in {names} Netzen, Stand {DateTime.Now:HH:mm:ss}.";
+                : $"{networks.Count} Zugangspunkte in {names} Netzen, Stand {DateTime.Now:HH:mm:ss}.") + NextText(WifiAutoScan.IsChecked == true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            WifiScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message;
+            WifiScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message + NextText(WifiAutoScan.IsChecked == true);
         }
         finally
         {
@@ -1264,14 +1341,20 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Sucht 10 Sekunden lang Bluetooth-Geräte in Reichweite und zeigt sie, stärkstes Signal zuerst.</summary>
-    private async void OnBluetoothScanClick(object sender, RoutedEventArgs e)
+    /// <summary>Sucht 10 Sekunden lang Bluetooth-Geräte in Reichweite und zeigt sie, stärkstes Signal zuerst; die Auswahl bleibt erhalten.</summary>
+    /// <param name="automatic">Aus der Wiederholschleife aufgerufen.</param>
+    private async Task RunBluetoothScanAsync(bool automatic)
     {
+        if (!BluetoothScanButton.IsEnabled)
+        {
+            return;   // läuft schon
+        }
         BluetoothScanButton.IsEnabled = false;
         BluetoothScanStatus.Text = "Suche läuft (10 Sekunden) ...";
         try
         {
-            var devices = await _monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(10));
+            var devices = await _monitor.ScanBluetoothNearbyAsync(BluetoothScanDuration, default, automatic);
+            var selected = (BluetoothScanGrid.SelectedItem as BluetoothScanRow)?.Source is { } old ? (old.Address, old.Kind) : default;
             _bluetoothScanRows.Clear();
             foreach (var d in devices)
             {
@@ -1284,16 +1367,22 @@ public partial class MainWindow : Window
                     d.Connected ? "Verbunden" : d.Paired ? "Gekoppelt" : "Nicht gekoppelt",
                     d.Address, d));
             }
-            BluetoothDetailText.Text = BluetoothDetailHint;
-            BluetoothScanStatus.Text = devices.Count > 0
+            BluetoothScanGrid.SelectedItem = selected.Address is null
+                ? null
+                : _bluetoothScanRows.FirstOrDefault(r => r.Source.Address == selected.Address && r.Source.Kind == selected.Kind);
+            if (BluetoothScanGrid.SelectedItem is null)
+            {
+                BluetoothDetailText.Text = BluetoothDetailHint;
+            }
+            BluetoothScanStatus.Text = (devices.Count > 0
                 ? $"{devices.Count} Geräte gefunden, Stand {DateTime.Now:HH:mm:ss}."
                 : _bluetoothRadio == "Aus"
                     ? "Nichts gefunden: Bluetooth ist ausgeschaltet."
-                    : "Nichts gefunden. Geräte müssen eingeschaltet und sichtbar sein.";
+                    : "Nichts gefunden. Geräte müssen eingeschaltet und sichtbar sein.") + NextText(BluetoothAutoScan.IsChecked == true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            BluetoothScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message;
+            BluetoothScanStatus.Text = "Suche fehlgeschlagen: " + ex.Message + NextText(BluetoothAutoScan.IsChecked == true);
         }
         finally
         {

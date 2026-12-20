@@ -76,7 +76,7 @@ public static class ScanDetails
         }
         if (x.Stations is { } stations)
         {
-            lines.Add($"Auslastung: {stations} verbundene Geräte" + (x.UtilizationPercent is { } u ? $", Kanal zu {u} % ausgelastet" : ""));
+            lines.Add($"Auslastung: {(stations == 1 ? "1 verbundenes Gerät" : $"{stations} verbundene Geräte")}" + (x.UtilizationPercent is { } u ? $", Kanal zu {u} % ausgelastet" : ""));
         }
         var roaming = new List<string>();
         if (x.Roaming11k)

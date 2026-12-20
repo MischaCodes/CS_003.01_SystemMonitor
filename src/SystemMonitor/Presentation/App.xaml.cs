@@ -288,6 +288,8 @@ public partial class App : System.Windows.Application
 
         // Scanner: WLAN-Netze und Bluetooth-Geräte in der Umgebung (dauert je einige Sekunden).
         var wifi = await monitor.ScanWifiAsync();
+        // Zweiter Lauf wie bei der automatischen Wiederholung: ohne Änderung darf nichts ins Protokoll kommen.
+        lines.Add($"WLAN, zweiter automatischer Lauf: {(await monitor.ScanWifiAsync(default, true)).Count} Zugangspunkte");
         lines.Add($"--- WLAN-Scanner ({wifi.Count})");
         lines.AddRange(wifi.Select(w =>
             $"{(w.Ssid.Length > 0 ? w.Ssid : "(versteckt)")} | {w.Bssid} | Kanal {w.Channel} ({w.Band}) | {w.SignalDbm} dBm / {w.SignalPercent} % | {w.Standard} | {w.Security}"));
