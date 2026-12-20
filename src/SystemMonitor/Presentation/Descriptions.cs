@@ -14,11 +14,11 @@ public static class Descriptions
     /// <summary>Erklärung des festen Reiters „Netzwerk / WLAN“.</summary>
     public const string NetworkTab =
         "Zeigt oben, ob und auf welcher Ebene das Netzwerk ein Problem hat (Funk, Router/Internet, Namensauflösung) " +
-        "und darunter alle Netzwerkadapter mit aktueller Übertragungsrate. Hilft herauszufinden, warum das WLAN ausfällt.";
+        "danach der Verlauf der Antwortzeiten zu Router und Internet mit Paketverlust und alle Netzwerkadapter mit aktueller Übertragungsrate. Hilft herauszufinden, warum das WLAN ausfällt.";
 
     /// <summary>Erklärung des festen Reiters „USB“.</summary>
     public const string UsbTab =
-        "Oben die Laufwerke an USB (Sticks, externe Platten) mit Buchstabe, Größe und freiem Platz, darunter alle angeschlossenen USB-Geräte – " +
+        "Oben die Laufwerke an USB (Sticks, externe Platten) mit Buchstabe, Größe und freiem Platz, darunter alle angeschlossenen USB-Geräte mit ihrem Tempo am Anschluss – " +
         "auch interne wie Kamera oder Bluetooth-Modul. Hubs und Teilfunktionen sind ausgeblendet und lassen sich einblenden. " +
         "Anstecken und Abziehen wird zusätzlich im Reiter „Ereignisse“ festgehalten.";
 
@@ -30,12 +30,12 @@ public static class Descriptions
     /// <summary>Erklärung des festen Reiters „WLAN-Scanner“.</summary>
     public const string WifiScannerTab =
         "Sucht auf Knopfdruck nach WLAN-Netzen in der Umgebung und zeigt je Zugangspunkt Signalstärke, Kanal, Band, Standard und Verschlüsselung. " +
-        "Ein Klick auf eine Zeile zeigt Einzelheiten (Kanalbreite, Auslastung, Verfahren, Roaming, Kanalbelegung). Funde und verschwundene Netze stehen im Reiter „Ereignisse“.";
+        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Kanalbreite, Auslastung, Verfahren, Roaming, Sichtbarkeit). Unten die Kanalbelegung je Band und der Signalverlauf. Funde und verschwundene Netze stehen im Reiter „Ereignisse“.";
 
     /// <summary>Erklärung des festen Reiters „Bluetooth-Scanner“.</summary>
     public const string BluetoothScannerTab =
         "Sucht auf Knopfdruck 10 Sekunden lang nach Bluetooth-Geräten in Reichweite, auch fremden, und zeigt Signalstärke, Art und Kopplungsstatus. " +
-        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Dienste, Adressart, Sendeleistung, grobe Entfernung). Gefundene Geräte mit Namen stehen im Reiter „Ereignisse“.";
+        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Dienste, Adressart, Sendeleistung, grobe Entfernung, Akku, wie oft gesehen). Unten der Signalverlauf. Gefundene Geräte mit Namen stehen im Reiter „Ereignisse“.";
 
     /// <summary>Erklärung des festen Reiters „Lüfter“.</summary>
     public const string FanTab =
@@ -56,7 +56,7 @@ public static class Descriptions
 
     /// <summary>Erklärung des festen Reiters „Ereignisse“.</summary>
     public const string EventsTab =
-        "Chronik von Auffälligkeiten: WLAN getrennt oder wieder verbunden, Router/Internet/DNS nicht erreichbar, USB angesteckt oder abgezogen. " +
+        "Chronik von Auffälligkeiten: WLAN getrennt, wieder verbunden oder Zugangspunkt gewechselt, Router/Internet/DNS nicht erreichbar, USB angesteckt oder abgezogen. Filter und Suche oben. " +
         "Alles wird zusätzlich in die Datei ereignisse.log im Datenordner geschrieben.";
 
     /// <summary>
