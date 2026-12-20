@@ -97,11 +97,11 @@
                                          Foreground="#FF35C2B5" Background="#FF3A4759" BorderThickness="0" Margin="0,0,0,10"/>
                             <WrapPanel>
                                 <TextBlock Text="Drehzahl:" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="FanPercentBox" Width="90" Margin="8,0,24,0" IsEditable="False"
+                                <ComboBox x:Name="FanPercentBox" Width="140" Margin="8,0,24,0" IsEditable="False"
                                           SelectionChanged="OnFanPercentChanged"
                                           ToolTip="Feste Lüfterdrehzahl in Prozent, 60 bis 100. Weniger als 60 % ist nicht möglich, damit der Laptop nicht überhitzt. 100 % ist die Höchstdrehzahl (Cooler Boost)."/>
                                 <TextBlock Text="Maximale Dauer:" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                                <ComboBox x:Name="BoostMinutesBox" Width="110" Margin="8,0,0,0" IsEditable="False"
+                                <ComboBox x:Name="BoostMinutesBox" Width="120" Margin="8,0,0,0" IsEditable="False"
                                           SelectionChanged="OnBoostMinutesChanged"
                                           ToolTip="Nach dieser Zeit schaltet das Programm auf die automatische Lüfterregelung zurück. 0 = unbegrenzt. Eine Änderung während die feste Drehzahl läuft startet die Zeit neu."/>
                             </WrapPanel>
@@ -140,7 +140,7 @@
             <!-- ===== Netzwerk ===== -->
             <!-- Reiter 2: Diagnose nach OSI-Schichten oben, darunter alle Netzwerkadapter mit Durchsatz. -->
             <TabItem x:Name="NetworkTab" Header="Netzwerk / WLAN">
-                <Grid Margin="8">
+                <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -171,7 +171,7 @@
             <!-- ===== USB ===== -->
             <!-- Reiter 3: angeschlossene USB-Geräte; Anstecken und Abziehen erscheinen zusätzlich im Reiter „Ereignisse“. -->
             <TabItem x:Name="UsbTab" Header="USB">
-                <Grid Margin="8">
+                <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto" MaxHeight="180"/>
@@ -216,7 +216,7 @@
             <!-- ===== Bluetooth ===== -->
             <!-- Reiter 4: Funkmodul und mit dem PC gekoppelte Geräte samt Verbindungszustand; Koppeln, Verbinden und Trennen erscheinen im Reiter „Ereignisse“. -->
             <TabItem x:Name="BluetoothTab" Header="Bluetooth">
-                <Grid Margin="8">
+                <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -239,7 +239,7 @@
             <!-- ===== Scanner ===== -->
             <!-- Reiter 5: Suche nach WLAN-Netzen und Bluetooth-Geräten in der Umgebung; gesucht wird nur auf Knopfdruck. -->
             <TabItem x:Name="ScannerTab" Header="Scanner">
-                <Grid Margin="8">
+                <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -286,7 +286,7 @@
             <!-- ===== Ereignisse ===== -->
             <!-- Reiter 4: alles, was auffällig war (Ausfälle, WLAN-Wechsel, USB). Zusätzlich lässt sich das Windows-eigene WLAN-Protokoll nachladen. -->
             <TabItem x:Name="EventsTab" Header="Ereignisse">
-                <Grid Margin="8">
+                <Grid Margin="8" TextElement.Foreground="{StaticResource Fg}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
