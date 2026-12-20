@@ -1,0 +1,142 @@
+# CS_003.03_SystemMonitor
+
+Echtzeit-Überwachung des eigenen Windows-PCs (entwickelt für den MSI Titan 18 HX AI A2XWIG):
+Sensoren (Temperaturen, Lüfter, Spannungen, Leistung, Auslastung), Netzwerk mit WLAN-Ausfalldiagnose und USB-Geräte.
+
+> Stand: **Stufe 2.** Sensoren, Netzwerk und USB werden nur gelesen. Zusätzlich kann das Programm auf dem
+> MSI-Laptop die **Lüfter auf Maximum schalten** (Cooler Boost), siehe Reiter „Lüfter“ und Abschnitt unten.
+
+## Was das Programm zeigt
+
+| Reiter | Inhalt |
+|---|---|
+| **Gruppen** (Prozessor, Grafik, Memory, SSD, Festplatten, Akku, Mainboard) | Zweistufige Reiter: oben die Gruppe, darunter ein Unterreiter je Gerät (z. B. „Memory“ → „Virtual Memory“, „Total Memory“). Geräte mit vielen Sensoren (z. B. der Prozessor) sind in einer dritten Stufe nach Sensorart aufgeteilt (Temperatur, Leistung, Auslastung, Takt …), kleinere zeigen eine nach Art gruppierte Liste. Datenträger heißen nach ihrem Windows-Namen (Reiter mit Laufwerksbuchstaben und Laufwerksnamen wie „C: Windows11“, „D: Workspace“; darüber Name, Anschluss, Größe und Belegung; dieselben Angaben stehen auch auf den Laufwerkskacheln im Reiter „Lüfter“) und werden in „SSD“ und „Festplatten“ (HDD u. a.) getrennt. Die Spaltenbreiten sind fest auf die größte mögliche Länge eingestellt (z. B. „99999 U/min“), damit nichts springt. Überschriften und Gruppen haben Erklärungen als Tooltip. |
+| **BIOS / Controller** | Werte direkt aus dem BIOS und dem Embedded Controller statt aus Windows: Controller-Firmware, Temperaturen, Lüfter, Akku (Spannung, Ladezustand auf 0,1 %, Restladung, Vollkapazität, Entwurfskapazität, Verschleiß) sowie die SMBIOS-Tabellen (BIOS-Version und -Datum, Gerät, Mainboard, Prozessor, Speichermodule). |
+| **Lüfter** | Grafisch aufbereitet: je Prozessor und Grafik die Temperatur (farbig nach Höhe) und ein **Tacho mit der Lüfterdrehzahl in Prozent** samt U/min, ein **Verlaufsdiagramm** der letzten drei Minuten (Temperaturen und Lüfter-Prozent), die internen Laufwerke mit Buchstabe, Name und Temperatur, und die **Lüftersteuerung**: feste Drehzahl **100, 95, 90 … 60 %** mit Zeitlimit und Countdown-Balken. Der Reiter ist scrollbar. |
+| **Netzwerk / WLAN** | Alle Adapter mit Tempo, Durchsatz und IP-Adresse. Darüber eine **Diagnose nach OSI-Schichten** (siehe unten). |
+| **USB** | Alle angeschlossenen USB-Geräte; Anstecken und Abziehen werden als Ereignis gemeldet. |
+| **Ereignisse** | WLAN-Wechsel, Ausfälle, USB-Ereignisse. Der Knopf „Windows-WLAN-Protokoll laden“ holt auch frühere Verbindungsabbrüche, die Windows selbst mitgeschrieben hat. |
+
+### WLAN-Ausfälle und das Schichtenmodell (OSI)
+
+Damit sich ein „WLAN fällt manchmal aus“ eingrenzen lässt, wird nach OSI-Schichten von unten nach oben gemessen.
+**Die unterste fehlerhafte Schicht ist die wahrscheinlichste Ursache.**
+
+| Schicht | Messung | Fehlerbild |
+|---|---|---|
+| 1–2 Funk/Link | Windows-WLAN-API: verbunden? Signal, Raten; Abbruchgrund von Windows | „Funkverbindung verloren“ |
+| 3 IP | Ping zum Router und zu 1.1.1.1 (alle 2 s; Ausfall ab 3 Fehlversuchen in Folge) | Router oder Internet antwortet nicht |
+| 7 Anwendung | DNS-Namensauflösung (alle 10 s) | Namen werden nicht aufgelöst |
+
+Beispiel: Funk steht, Router antwortet nicht → Funkstörung oder Energiesparen des Adapters.
+Router antwortet, Internet nicht → Problem beim Provider, nicht am Laptop.
+
+## Einzelinstanz (Singleton)
+
+Das Programm läuft nur einmal, auch wenn eine Instanz mit und eine ohne Administratorrechte gestartet wird: Ein zweiter Start
+holt das Fenster der laufenden Instanz nach vorn und beendet sich. Der Knopf „Als Administrator neu starten“ startet mit
+`--restart` und wartet kurz auf das Ende des alten Fensters. Die Prüfmodi (`--dump`, `--fan-test`, `--snapshot`) laufen
+auch neben einer laufenden Instanz.
+
+## Administratorrechte und Treiber
+
+- **Netzwerk, WLAN, USB** laufen ohne Administratorrechte.
+- **Lüfter, Spannungen und viele Temperaturen** liest die Bibliothek LibreHardwareMonitor direkt aus der Hardware.
+  Das geht nur **als Administrator**. Im Programm gibt es dafür den Knopf „Als Administrator neu starten“.
+- Für Mainboard-/Super-I/O-Chips braucht LibreHardwareMonitor (ab 0.9.5) den Kernel-Treiber **PawnIO**
+  (namazso, Freeware). Ohne ihn fehlen diese Sensoren; alles andere funktioniert. Installation:
+  `.\install.ps1 -PawnIO` (nutzt `winget install namazso.PawnIO`, Windows fragt einmal nach Administratorrechten)
+  oder direkt `winget install namazso.PawnIO`. Das Skript installiert den Treiber nie von sich aus; fehlt er,
+  weist es am Ende darauf hin. Ob er läuft, zeigt `Get-Service PawnIO`. Auf diesem Gerät ist PawnIO 2.2.0 installiert.
+- Auf einem Laptop liegen die Lüfter oft nicht am Super-I/O-Chip, sondern am Embedded Controller (EC) von MSI.
+  Dann zeigt LibreHardwareMonitor sie eventuell nicht an. Dafür gibt es die MSI-WMI-Schnittstelle (Stufe 2).
+
+## Stufe 2: Lüfter lesen und auf Maximum schalten
+
+Das Programm benutzt dieselbe Schnittstelle wie MSI Center: die WMI-Klasse `MSI_ACPI` (Namensraum `root\wmi`) spricht mit
+dem Embedded Controller (EC) des Laptops. Der Aufbau der Aufrufe wurde aus der Arbeitsweise von MSI Center abgeleitet:
+
+| Zweck | Aufruf |
+|---|---|
+| Version prüfen | `Get_WMI` → Byte 1/2 = Version (hier 2.8; nötig: ab 2.0) |
+| Drehzahlen lesen | `Get_Fan`, Befehl 0 → Antwortbytes 1/2 = Prozessorlüfter, 3/4 = Grafiklüfter; U/min = 60 000 000 / (Rohwert · 2 · 62,5) |
+| Temperaturen lesen | `Get_Temperature`, Befehl 0 → Antwortbyte 1 = Prozessor, Byte 2 = Grafik (°C) |
+| Cooler-Boost-Zustand lesen | `Get_Thermal`, Befehl 3 → Antwortbyte 1 = EC-Register `0x98`; **Bit 7** gesetzt = Cooler Boost an |
+| Cooler Boost schalten | Register `0x98` lesen, **nur Bit 7** ändern, mit `Set_Data` (Befehl `0x98`) zurückschreiben, danach lesen und prüfen, ob der Controller den Wert übernommen hat |
+
+Jedes Datenpaket ist die WMI-Klasse `Package_32` (32 Byte): Byte 0 = Befehl, bei Schreibbefehlen folgen die Daten.
+In der Antwort ist Byte 0 der Status (größer 0 = Erfolg).
+
+**Sicherheit:** Es wird nur dieses eine Bit des einen Registers geschrieben, und nur nach Klick auf den Knopf.
+Das Programm merkt sich den Zustand vor dem ersten Umschalten und stellt ihn zurück: beim Beenden, bei einem Absturz durch
+eine unbehandelte Ausnahme und beim Beenden des Prozesses. Beim Einschalten legt es zusätzlich die Datei
+`cooler-boost-an.marker` im Datenordner an; bleibt sie nach hartem Beenden (Task-Manager, Stromausfall) liegen, schaltet der
+nächste Start Cooler Boost zurück.
+
+**Feste Drehzahl in Prozent:** Die Auswahl „Drehzahl“ bietet nur 100, 95, 90 … 60 % an (keine freie Eingabe). **Unter 60 % ist
+nicht möglich**: Die Auswahl enthält solche Werte nicht, und der Dienst weist sie zusätzlich ab, bevor etwas zum Controller geht
+(`FanPlan.Validate`). 100 % schaltet Cooler Boost (echte Höchstdrehzahl). 60 bis 95 % setzen die Lüfterkennlinie des Controllers:
+Je Lüfter gibt es sieben Stufen (Temperatur → Prozent) in den EC-Registern `0x72–0x78` (Prozessor) und `0x8A–0x90` (Grafik);
+alle sieben werden auf den gewählten Wert gesetzt, und Bit 7 des Modus-Registers `0xD4` schaltet auf „eigene Kennlinie“ – so macht
+es auch die Funktion „Erweiterte Lüfter“ in MSI Center. Die Register werden mit `Get_Data`/`Set_Data` gelesen und geschrieben.
+Vor dem ersten Schreiben wird der alte Zustand in `luefter-sicherung.txt` gesichert; danach liest das Programm jedes Register
+zurück und stellt bei einer Abweichung sofort den alten Zustand wieder her. Beim Beenden, bei einem Absturz und nach Ablauf der Zeit
+wird die ursprüngliche Kennlinie zurückgeschrieben; nach hartem Beenden macht das der nächste Start anhand der Sicherungsdatei.
+Wird die Einstellung vom Controller oder von MSI Center zurückgesetzt, merkt das Programm es innerhalb von fünf Sekunden.
+
+**Prozentanzeige der Lüfter:** Der Controller meldet nur U/min. Die Prozentzahl ist die Drehzahl im Verhältnis zur höchsten bisher
+gesehenen (Startwert 5700 U/min, wird bei höheren Werten nachgeführt und in `luefter-maximum.txt` gemerkt). Sie ist daher eine
+Näherung, die nach einmal Höchstdrehzahl genau ist.
+
+**Zeitlimit:** Neben dem Knopf steht die Auswahlbox „Maximale Dauer“ (0–59 Minuten, Standard 10; 0 = unbegrenzt). Es gibt nur
+diese Auswahl, keine freie Zahleneingabe. Nach Ablauf schaltet das Programm von selbst auf die automatische Regelung zurück
+und protokolliert das im Reiter „Ereignisse“. Solange Cooler Boost läuft, zeigt der Reiter die Restzeit als **Minuten:Sekunden**
+(z. B. „noch 09:41“) und einen Balken, der sich leert. Das Limit gilt für Cooler Boost und für die feste Drehzahl in Prozent.
+Ändert man die Dauer oder die Drehzahl, solange die Lüfter festgesetzt sind, beginnt der Countdown neu. Die Auswahl wird in
+`cooler-boost-minuten.txt` im Datenordner gemerkt. Wird Cooler Boost woanders (z. B. in MSI Center) ausgeschaltet, endet der Countdown.
+Ohne Administratorrechte (oder auf Geräten ohne MSI-Schnittstelle) bleibt der Reiter inaktiv und nennt den Grund.
+
+## Installieren
+
+```powershell
+.\install.ps1                      # baut und installiert mit Startmenü-Verknüpfung
+.\install.ps1 -PawnIO               # zusätzlich den Treiber PawnIO für Mainboard-Sensoren installieren
+.\install.ps1 -Autostart -Start    # zusätzlich Autostart und Programmstart
+.\install.ps1 -Uninstall           # entfernt das Programm (Daten bleiben)
+```
+
+Voraussetzung: .NET-9-SDK (wird bei Bedarf automatisch installiert). Weitere Schalter (`-SelfContained`, `-NoBuild`,
+`-WhatIf` …) stehen im Kopf von `install.ps1`.
+
+## Daten
+
+`%MWG_DATASPACE%\CS_003.03_SystemMonitor\` (ohne Variable: `D:\Dataspace\CS_003.03_SystemMonitor\`):
+
+- `ereignisse.log` – alle Ereignisse mit Zeit, Bereich, OSI-Schicht und Text (Tabulator-getrennt).
+
+## Prüfmodus
+
+- `SystemMonitor.exe --dump` sammelt 6 Sekunden lang Messwerte, schreibt sie nach `dump.txt` im Datenordner und beendet sich
+  ohne Fenster. Damit lässt sich die Datenerfassung automatisch prüfen.
+- `SystemMonitor.exe --fan-test` (nur mit Administratorrechten) liest die Lüfter, schaltet Cooler Boost für ca. 6 Sekunden
+  ein, schaltet in den ursprünglichen Zustand zurück und schreibt jeden Schritt nach `fan-test.txt`.
+- `SystemMonitor.exe --fan-percent-test [Prozent]` (nur mit Administratorrechten, Standard 70 %) prüft die feste Drehzahl durchgängig:
+  weist 0, 30 und 59 % ab, stellt die Drehzahl für ca. 12 Sekunden ein, schaltet zurück und vergleicht die Kennlinie mit dem Zustand
+  vorher. Bericht in `fan-percent-test.txt`.
+- `SystemMonitor.exe --snapshot <Datei.png> [--tab <Text>]` speichert das Fenster als Bild (zur Prüfung des Aussehens).
+
+## Aufbau (Schichtenmodell)
+
+Jede Schicht kennt nur die darunterliegenden:
+
+```
+Presentation   WPF-Fenster, Anzeige-Zeilen, Formatierung          (MainWindow, Rows, Formatter)
+     │
+Services       Ablauf: Takt, Ausfallerkennung, OSI-Diagnose        (MonitorService, OutageTracker, NetworkDiagnosis)
+     │
+Infrastructure Hardware, WLAN-API, WMI, Ping/DNS, Dateien          (SensorService, DiskCatalog, MsiAcpi, WlanApi, NetworkProbe, UsbScanner, WindowsWlanLog, Storage)
+     │
+Domain         reine Datentypen, keine Abhängigkeiten               (Records)
+```
+
+Die Logik der Services-Schicht ist ohne Hardware testbar: `tests\SystemMonitor.Tests` (`dotnet test`).

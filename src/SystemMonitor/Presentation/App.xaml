@@ -1,0 +1,121 @@
+<Application x:Class="SystemMonitor.Presentation.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:SystemMonitor.Presentation">
+    <!-- Gemeinsame Farben und Stile; im selben dunklen Look wie ClockNotes und DesktopTiles. -->
+    <!-- Der Programmstart erfolgt in App.xaml.cs (OnStartup), deshalb gibt es hier kein StartupUri. -->
+    <Application.Resources>
+        <!-- Farben im selben dunklen Stil wie ClockNotes und DesktopTiles. -->
+        <SolidColorBrush x:Key="Bg" Color="#FF1B222C"/>
+        <SolidColorBrush x:Key="Panel" Color="#FF232C38"/>
+        <SolidColorBrush x:Key="Fg" Color="#FFF2F5F9"/>
+        <SolidColorBrush x:Key="Muted" Color="#FFA6B0BF"/>
+        <!-- Statusfarben der Diagnose: grün = in Ordnung, rot = Fehler. -->
+        <SolidColorBrush x:Key="Good" Color="#FF5FD38D"/>
+        <SolidColorBrush x:Key="Bad" Color="#FFFF6B6B"/>
+
+        <!-- Einheitlicher Knopf: flach, abgerundet, heller beim Überfahren. -->
+        <!-- Wandelt den Gruppennamen (z. B. „Temperatur“) in einen Erklärtext für den Tooltip der Gruppenüberschrift um. -->
+        <local:KindDescriptionConverter x:Key="KindDescription"/>
+
+        <!-- Gruppenkopf der Sensorlisten: einklappbare Überschrift mit der Sensorart (Temperatur, Lüfter, Spannung ...).
+             Die Reiter für die Geräte entstehen zur Laufzeit im Code und holen sich diesen Stil von hier. -->
+        <GroupStyle x:Key="KindGroupStyle">
+            <GroupStyle.ContainerStyle>
+                <Style TargetType="GroupItem">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="GroupItem">
+                                <Expander IsExpanded="True" Foreground="{StaticResource Fg}"
+                                          Header="{Binding Name}" FontWeight="SemiBold"
+                                          ToolTip="{Binding Name, Converter={StaticResource KindDescription}}">
+                                    <ItemsPresenter/>
+                                </Expander>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </GroupStyle.ContainerStyle>
+        </GroupStyle>
+
+        <!-- Reiterleiste in einer Zeile mit Bildlauf: Bei vielen Geräten bricht sie nicht mehr in mehrere Zeilen um,
+             sondern lässt sich seitlich scrollen (Mausrad über der Leiste oder Bildlaufleiste). -->
+        <Style x:Key="ScrollTabs" TargetType="TabControl">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <!-- Die Reiter stehen nebeneinander in einem horizontal scrollbaren Bereich. -->
+                            <ScrollViewer x:Name="HeaderScroll" Grid.Row="0" HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled" Focusable="False">
+                                <StackPanel IsItemsHost="True" Orientation="Horizontal"/>
+                            </ScrollViewer>
+                            <Border Grid.Row="1" Background="{TemplateBinding Background}">
+                                <ContentPresenter ContentSource="SelectedContent"/>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Flacher, abgerundeter Knopf; heller beim Überfahren. -->
+        <Style x:Key="FlatButton" TargetType="Button">
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Background" Value="#FF2E3A4B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#FF3D4D63"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tabellen: dunkel, ohne Gitterlinien, nur lesbar. -->
+        <!-- Einheitlicher Stil aller Tabellen: dunkel, ohne Gitterlinien, nur lesbar. -->
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{StaticResource Panel}"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="RowBackground" Value="Transparent"/>
+            <Setter Property="AlternatingRowBackground" Value="#FF2A3441"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <!-- Farben der ausgewählten Zeile. Ohne diese Angaben nimmt Windows seine Standardfarben: Bei einer Tabelle, die
+                 nicht den Fokus hat, ist die Auswahl hellgrau, und unsere helle Schrift darauf wäre unlesbar.
+                 Hier ist die Auswahl immer dunkelblau mit heller Schrift – mit Fokus etwas kräftiger als ohne. -->
+            <Style.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#FF3A5F8F"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#FF34455A"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#FFF2F5F9"/>
+            </Style.Resources>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="#FF2E3A4B"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Padding" Value="8,4"/>
+        </Style>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Grundeinstellungen: WPF-Anwendung für .NET 9 unter Windows. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <!-- Nullable-Prüfung und implizite Usings (System, System.IO, System.Linq ...) einschalten. -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>SystemMonitor</RootNamespace>
+    <AssemblyName>SystemMonitor</AssemblyName>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- App.xaml liegt im Ordner Presentation (Schichtenmodell) und wird deshalb nicht automatisch als
+       Anwendungsdefinition erkannt: hier explizit festlegen. -->
+  <ItemGroup>
+    <Page Remove="Presentation\App.xaml" />
+    <ApplicationDefinition Include="Presentation\App.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- LibreHardwareMonitor: liest Temperaturen, Lüfter, Spannungen, Last usw. aus CPU, GPU, Mainboard, SSD, Akku. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- WMI-Abfragen (USB-Geräteliste) per System.Management. -->
+    <PackageReference Include="System.Management" Version="10.0.2" />
+  </ItemGroup>
+
+  <!-- Das Symbol zusätzlich in die Anwendung einbetten, damit jedes Fenster es als Fenster- und Taskleistensymbol verwendet. -->
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+
+</Project>
