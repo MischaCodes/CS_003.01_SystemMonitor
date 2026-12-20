@@ -248,6 +248,9 @@
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                         <Button x:Name="WifiScanButton" Style="{StaticResource FlatButton}" Margin="0" Content="WLAN-Netze suchen"
                                 Click="OnWifiScanClick"/>
+                        <Button x:Name="WifiExportButton" Style="{StaticResource FlatButton}" Margin="8,0,0,0" Content="Als CSV speichern"
+                                IsEnabled="False" Click="OnWifiExportClick"
+                                ToolTip="Speichert die Ergebnisse der letzten Suche als CSV-Datei (Semikolon-getrennt, öffnet direkt in Excel)."/>
                         <CheckBox x:Name="WifiAutoScan" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Fg}"
                                   Content="Automatisch alle 30 s wiederholen" Checked="OnWifiAutoChanged" Unchecked="OnWifiAutoChanged"
                                   ToolTip="Sucht 30 Sekunden nach dem Ende jeder Suche erneut, bis der Haken entfernt wird. Neue und verschwundene Netze stehen im Reiter „Ereignisse“."/>
@@ -286,6 +289,9 @@
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                         <Button x:Name="BluetoothScanButton" Style="{StaticResource FlatButton}" Margin="0" Content="Bluetooth-Geräte suchen (10 s)"
                                 Click="OnBluetoothScanClick"/>
+                        <Button x:Name="BluetoothExportButton" Style="{StaticResource FlatButton}" Margin="8,0,0,0" Content="Als CSV speichern"
+                                IsEnabled="False" Click="OnBluetoothExportClick"
+                                ToolTip="Speichert die Ergebnisse der letzten Suche als CSV-Datei (Semikolon-getrennt, öffnet direkt in Excel)."/>
                         <CheckBox x:Name="BluetoothAutoScan" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Fg}"
                                   Content="Automatisch alle 30 s wiederholen" Checked="OnBluetoothAutoChanged" Unchecked="OnBluetoothAutoChanged"
                                   ToolTip="Sucht 30 Sekunden nach dem Ende jeder Suche erneut (jede Suche dauert 10 Sekunden), bis der Haken entfernt wird. Neue und verschwundene Geräte mit Namen stehen im Reiter „Ereignisse“."/>

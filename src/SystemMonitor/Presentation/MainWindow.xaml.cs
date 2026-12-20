@@ -1232,6 +1232,51 @@ public partial class MainWindow : Window
             ? ScanDetails.Bluetooth(row.Source)
             : BluetoothDetailHint;
 
+    /// <summary>Ergebnis und Zeitpunkt der letzten Bluetooth- und WLAN-Suche, für den CSV-Export.</summary>
+    private IReadOnlyList<BluetoothDevice> _lastBluetooth = [];
+    private DateTime _wifiScanTime;
+    private DateTime _bluetoothScanTime;
+
+    private void OnWifiExportClick(object sender, RoutedEventArgs e) =>
+        WifiScanStatus.Text = SaveCsv("wlan-scan", _wifiScanTime, CsvExport.Wifi(_lastWifi, _wifiScanTime));
+
+    private void OnBluetoothExportClick(object sender, RoutedEventArgs e) =>
+        BluetoothScanStatus.Text = SaveCsv("bluetooth-scan", _bluetoothScanTime, CsvExport.Bluetooth(_lastBluetooth, _bluetoothScanTime));
+
+    /// <summary>
+    /// Fragt per Dialog nach dem Speicherort (Vorschlag: Datenordner des Programms) und schreibt die CSV als UTF-8 mit
+    /// Kennzeichen (BOM), damit Excel Umlaute richtig liest.
+    /// </summary>
+    /// <param name="prefix">Anfang des Dateinamens.</param>
+    /// <param name="time">Zeitpunkt der Suche, für den Dateinamen.</param>
+    /// <param name="content">Der CSV-Text.</param>
+    /// <returns>Meldung für die Statuszeile.</returns>
+    private static string SaveCsv(string prefix, DateTime time, string content)
+    {
+        Directory.CreateDirectory(Storage.DataDir);
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Suchergebnis als CSV speichern",
+            Filter = "CSV-Datei (*.csv)|*.csv",
+            DefaultExt = ".csv",
+            FileName = $"{prefix}_{time:yyyyMMdd_HHmmss}.csv",
+            InitialDirectory = Storage.DataDir
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return "Speichern abgebrochen.";
+        }
+        try
+        {
+            File.WriteAllText(dialog.FileName, content, new System.Text.UTF8Encoding(true));
+            return $"Gespeichert: {dialog.FileName}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "Speichern fehlgeschlagen: " + ex.Message;
+        }
+    }
+
     /// <summary>Pause zwischen dem Ende einer Suche und der nächsten bei automatischer Wiederholung.</summary>
     private static readonly TimeSpan AutoScanInterval = TimeSpan.FromSeconds(30);
 
@@ -1309,6 +1354,8 @@ public partial class MainWindow : Window
             var networks = await _monitor.ScanWifiAsync(default, automatic);
             var selected = (WifiGrid.SelectedItem as WifiRow)?.Bssid;
             _lastWifi = networks;
+            _wifiScanTime = DateTime.Now;
+            WifiExportButton.IsEnabled = networks.Count > 0;
             _wifiRows.Clear();
             foreach (var n in networks)
             {
@@ -1355,6 +1402,9 @@ public partial class MainWindow : Window
         {
             var devices = await _monitor.ScanBluetoothNearbyAsync(BluetoothScanDuration, default, automatic);
             var selected = (BluetoothScanGrid.SelectedItem as BluetoothScanRow)?.Source is { } old ? (old.Address, old.Kind) : default;
+            _lastBluetooth = devices;
+            _bluetoothScanTime = DateTime.Now;
+            BluetoothExportButton.IsEnabled = devices.Count > 0;
             _bluetoothScanRows.Clear();
             foreach (var d in devices)
             {

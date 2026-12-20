@@ -298,7 +298,12 @@ public partial class App : System.Windows.Application
             lines.Add($"--- Einzelheiten zu {ap.Bssid}");
             lines.AddRange(Domain.ScanDetails.Wifi(ap, wifi, "").Split(Environment.NewLine));
         }
+        // CSV-Export zur Kontrolle neben den Bericht legen.
+        await File.WriteAllTextAsync(Path.Combine(Infrastructure.Storage.DataDir, "wlan-scan-test.csv"),
+            Domain.CsvExport.Wifi(wifi, DateTime.Now), new System.Text.UTF8Encoding(true));
         var bluetooth = await monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(8));
+        await File.WriteAllTextAsync(Path.Combine(Infrastructure.Storage.DataDir, "bluetooth-scan-test.csv"),
+            Domain.CsvExport.Bluetooth(bluetooth, DateTime.Now), new System.Text.UTF8Encoding(true));
         lines.Add($"--- Bluetooth-Scanner ({bluetooth.Count})");
         lines.AddRange(bluetooth.Select(b =>
             $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | gekoppelt={b.Paired} verbunden={b.Connected} | {b.SignalDbm?.ToString() ?? "–"} dBm | Klasse={b.DeviceClass} Hersteller={b.Maker} Modell={b.Model} koppelbar={b.CanPair} verbindbar={b.Connectable}"));
