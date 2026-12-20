@@ -457,8 +457,32 @@ public partial class MainWindow : Window
             BoostButton.Content = IsFanOverrideActive(state)
                 ? "Zurück zur automatischen Regelung"
                 : $"Lüfter auf {SelectedFanPercent} % festsetzen";
-            FanMessageText.Text = state.Message.Length > 0 ? state.Message : support.Message;
+            FanMessageText.Text = state.Message;
         }
+        ShowFirmwareNote(state, support);
+    }
+
+    /// <summary>
+    /// Zeigt in der Lüftersteuerung immer, wie es um die Controller-Firmware steht: freigegeben (grün), neue Version derselben
+    /// Plattform (orange, mit Hinweis) oder gesperrt (rot, mit Grund). Ohne MSI-Schnittstelle bleibt die Zeile weg.
+    /// </summary>
+    /// <param name="state">Der aktuelle Lüfterzustand (enthält die Firmware).</param>
+    /// <param name="support">Ergebnis der Schutzabfrage.</param>
+    private void ShowFirmwareNote(FanState state, FanSupportResult support)
+    {
+        if (!state.Available || state.Firmware.Length == 0)
+        {
+            FirmwareNoteText.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var version = FanSupport.Parse(state.Firmware).Version;
+        (FirmwareNoteText.Text, FirmwareNoteText.Foreground) = support.Level switch
+        {
+            FanSupportLevel.Verified => ($"Controller-Firmware {version}: getestet – feste Drehzahl freigegeben.", (Brush)FindResource("Good")),
+            FanSupportLevel.SameFamily => (support.Message, new SolidColorBrush(Color.FromRgb(0xFF, 0x9F, 0x43))),
+            _ => (support.Message, (Brush)FindResource("Bad"))
+        };
+        FirmwareNoteText.Visibility = Visibility.Visible;
     }
 
     /// <summary>Text unter der Temperatur: „1533 U/min · 27 %“ (oder „–“, wenn nicht lesbar).</summary>

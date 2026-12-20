@@ -36,6 +36,9 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="16" TextElement.Foreground="{StaticResource Fg}">
                     <TextBlock Text="Lüfter und Temperaturen" FontSize="18" FontWeight="SemiBold"/>
+                    <!-- Firmware-Hinweis: zeigt immer, ob die Controller-Firmware für die feste Drehzahl freigegeben ist. -->
+                    <TextBlock x:Name="FirmwareNoteText" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                               ToolTip="Die Register der Lüfterkennlinie sind nur für getestete Controller-Firmware freigegeben (Schutzabfrage). Nach einem BIOS-Update gilt zunächst eine Plausibilitätsprüfung."/>
 
                     <!-- Zwei Karten: je Kühlkreis (Prozessor, Grafik) die Temperatur (farbig nach Höhe) und ein Tacho mit der
                          Lüfterdrehzahl in Prozent; darunter die Drehzahl in U/min. -->
