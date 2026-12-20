@@ -291,10 +291,15 @@ public partial class App : System.Windows.Application
         lines.Add($"--- WLAN-Scanner ({wifi.Count})");
         lines.AddRange(wifi.Select(w =>
             $"{(w.Ssid.Length > 0 ? w.Ssid : "(versteckt)")} | {w.Bssid} | Kanal {w.Channel} ({w.Band}) | {w.SignalDbm} dBm / {w.SignalPercent} % | {w.Standard} | {w.Security}"));
+        if (wifi.Count > 0)
+        {
+            lines.Add("--- Einzelheiten zum ersten Netz");
+            lines.AddRange(Domain.ScanDetails.Wifi(wifi[0], wifi, "").Split(Environment.NewLine));
+        }
         var bluetooth = await monitor.ScanBluetoothNearbyAsync(TimeSpan.FromSeconds(8));
         lines.Add($"--- Bluetooth-Scanner ({bluetooth.Count})");
         lines.AddRange(bluetooth.Select(b =>
-            $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | gekoppelt={b.Paired} verbunden={b.Connected} | {b.SignalDbm?.ToString() ?? "–"} dBm"));
+            $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | gekoppelt={b.Paired} verbunden={b.Connected} | {b.SignalDbm?.ToString() ?? "–"} dBm | Klasse={b.DeviceClass} Hersteller={b.Maker} Modell={b.Model} koppelbar={b.CanPair} verbindbar={b.Connectable}"));
         lines.Add($"--- Bluetooth gekoppelt (Funkmodul: {pairedBluetooth?.Radio ?? "unbekannt"})");
         lines.AddRange((pairedBluetooth?.Devices ?? []).Select(b =>
             $"{(b.Name.Length > 0 ? b.Name : "(ohne Namen)")} | {b.Address} | {b.Kind} | verbunden={b.Connected}"));

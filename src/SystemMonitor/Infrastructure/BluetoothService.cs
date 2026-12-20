@@ -1,5 +1,6 @@
 using SystemMonitor.Domain;
 using Windows.Devices.Enumeration;
+using WinBt = Windows.Devices.Bluetooth;
 using Windows.Devices.Radios;
 
 namespace SystemMonitor.Infrastructure;
@@ -20,33 +21,82 @@ public sealed class BluetoothService
     private const string KeyConnected = "System.Devices.Aep.IsConnected";
     private const string KeyPaired = "System.Devices.Aep.IsPaired";
     private const string KeySignal = "System.Devices.Aep.SignalStrength";
+    private const string KeyCanPair = "System.Devices.Aep.CanPair";
+    private const string KeyConnectable = "System.Devices.Aep.Bluetooth.Le.IsConnectable";
+    private const string KeyMaker = "System.Devices.Aep.Manufacturer";
+    private const string KeyModel = "System.Devices.Aep.ModelName";
+    private const string KeyMajorClass = "System.Devices.Aep.Bluetooth.Cod.Major";
 
-    private static readonly string[] Properties = [KeyAddress, KeyConnected, KeyPaired, KeySignal];
+    private static readonly string[] Properties =
+        [KeyAddress, KeyConnected, KeyPaired, KeySignal, KeyCanPair, KeyConnectable, KeyMaker, KeyModel, KeyMajorClass];
 
     /// <summary>Abfrage „Bluetooth, klassisch oder Low Energy“.</summary>
     private static readonly string AnyBluetooth =
         $"(System.Devices.Aep.ProtocolId:=\"{ClassicProtocol}\" OR System.Devices.Aep.ProtocolId:=\"{LowEnergyProtocol}\")";
 
+    /// <summary>Längstens so lange darf das Lesen der gekoppelten Geräte dauern, sonst gilt der Durchlauf als Aussetzer.</summary>
+    private static readonly TimeSpan PairedTimeout = TimeSpan.FromSeconds(8);
+
     /// <summary>
-    /// Liest Funkmodul und gekoppelte Geräte. Liefert null, wenn Windows nicht antwortet (damit ein Aussetzer
-    /// nicht als „alle Geräte entkoppelt“ missverstanden wird).
+    /// Liest Funkmodul und gekoppelte Geräte aus dem, was Windows gespeichert hat (ohne Funksuche, daher schnell).
+    /// Liefert null, wenn Windows nicht rechtzeitig antwortet (damit ein Aussetzer nicht als „alle Geräte
+    /// entkoppelt“ missverstanden wird).
     /// </summary>
     public async Task<BluetoothSnapshot?> ReadPairedAsync()
     {
         try
         {
-            var radio = await ReadRadioAsync();
-            var found = await DeviceInformation.FindAllAsync(
-                AnyBluetooth + " AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#True",
-                Properties, DeviceInformationKind.AssociationEndpoint);
-            var devices = found.Select(ToDevice).OfType<BluetoothDevice>().ToList();
-            return new BluetoothSnapshot(radio, Merge(devices).OrderBy(d => d.Name).ToList());
+            var work = ReadPairedCoreAsync();
+            if (await Task.WhenAny(work, Task.Delay(PairedTimeout)) != work)
+            {
+                return null;
+            }
+            return await work;
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException
+                                       or UnauthorizedAccessException or ArgumentException)
         {
             return null;
         }
     }
+
+    private static async Task<BluetoothSnapshot> ReadPairedCoreAsync()
+    {
+        var radio = await ReadRadioAsync();
+        var devices = new List<BluetoothDevice>();
+
+        // Klassisch: gespeicherte, gekoppelte Geräte.
+        var classic = await DeviceInformation.FindAllAsync(WinBt.BluetoothDevice.GetDeviceSelectorFromPairingState(true));
+        foreach (var info in classic)
+        {
+            using var d = await WinBt.BluetoothDevice.FromIdAsync(info.Id);
+            if (d is not null)
+            {
+                devices.Add(new BluetoothDevice(
+                    Wireless.BluetoothAddress(d.BluetoothAddress), CleanName(d.Name, d.BluetoothAddress), true,
+                    d.ConnectionStatus == WinBt.BluetoothConnectionStatus.Connected, "Klassisch", null,
+                    Wireless.BluetoothClass((int)d.ClassOfDevice.MajorClass)));
+            }
+        }
+
+        // Low Energy: ebenso.
+        var lowEnergy = await DeviceInformation.FindAllAsync(WinBt.BluetoothLEDevice.GetDeviceSelectorFromPairingState(true));
+        foreach (var info in lowEnergy)
+        {
+            using var d = await WinBt.BluetoothLEDevice.FromIdAsync(info.Id);
+            if (d is not null)
+            {
+                devices.Add(new BluetoothDevice(
+                    Wireless.BluetoothAddress(d.BluetoothAddress), CleanName(d.Name, d.BluetoothAddress), true,
+                    d.ConnectionStatus == WinBt.BluetoothConnectionStatus.Connected, "Low Energy", null));
+            }
+        }
+        return new BluetoothSnapshot(radio, Merge(devices).OrderBy(d => d.Name).ToList());
+    }
+
+    /// <summary>Name des Geräts; leer, wenn Windows nur die Adresse als Namen liefert.</summary>
+    private static string CleanName(string name, ulong address) =>
+        string.Equals(name, Wireless.BluetoothAddress(address), StringComparison.OrdinalIgnoreCase) ? "" : name ?? "";
 
     /// <summary>
     /// Sucht die angegebene Zeit lang aktiv nach Bluetooth-Geräten in Reichweite (gekoppelte und fremde) und
@@ -146,7 +196,25 @@ public sealed class BluetoothService
             props.GetValueOrDefault(KeyPaired) is true,
             props.GetValueOrDefault(KeyConnected) is true,
             kind,
-            signal);
+            signal,
+            props.GetValueOrDefault(KeyMajorClass) is { } major ? Wireless.BluetoothClass(ToInt(major)) : "",
+            props.GetValueOrDefault(KeyMaker) as string ?? "",
+            props.GetValueOrDefault(KeyModel) as string ?? "",
+            props.GetValueOrDefault(KeyCanPair) as bool?,
+            props.GetValueOrDefault(KeyConnectable) as bool?);
+    }
+
+    /// <summary>Wandelt eine Zahl in beliebigem Ganzzahltyp (Windows liefert mal int, mal uint) in int; 0 bei Fehlern.</summary>
+    private static int ToInt(object value)
+    {
+        try
+        {
+            return Convert.ToInt32(value);
+        }
+        catch (Exception ex) when (ex is FormatException or InvalidCastException or OverflowException)
+        {
+            return 0;
+        }
     }
 
     /// <summary>Fasst doppelte Einträge (gleiche Adresse und Art) zusammen; der mit mehr Angaben gewinnt.</summary>
@@ -157,5 +225,10 @@ public sealed class BluetoothService
             g.Any(d => d.Paired),
             g.Any(d => d.Connected),
             g.Key.Kind,
-            g.Select(d => d.SignalDbm).FirstOrDefault(s => s is not null)));
+            g.Select(d => d.SignalDbm).FirstOrDefault(s => s is not null),
+            g.Select(d => d.DeviceClass).FirstOrDefault(c => c.Length > 0) ?? "",
+            g.Select(d => d.Maker).FirstOrDefault(m => m.Length > 0) ?? "",
+            g.Select(d => d.Model).FirstOrDefault(m => m.Length > 0) ?? "",
+            g.Select(d => d.CanPair).FirstOrDefault(c => c is not null),
+            g.Select(d => d.Connectable).FirstOrDefault(c => c is not null)));
 }

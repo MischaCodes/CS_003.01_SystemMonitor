@@ -1045,6 +1045,7 @@ public partial class MainWindow : Window
     /// <summary>Aktualisiert Adaptertabelle und OSI-Diagnose.</summary>
     private void ApplyNetwork(NetworkSnapshot snapshot)
     {
+        _connectedSsid = snapshot.Wlan.FirstOrDefault(w => w.Connected)?.Ssid ?? "";
         foreach (var rate in snapshot.Adapters)
         {
             var a = rate.Adapter;
@@ -1164,10 +1165,10 @@ public partial class MainWindow : Window
     private sealed record BluetoothRow(string Name, string State, string Kind, string Address);
 
     /// <summary>Eine Zeile der WLAN-Suche (Signal als Text, z. B. „-53 dBm (86 %)“).</summary>
-    private sealed record WifiRow(string Ssid, string Signal, int Channel, string Band, string Standard, string Security, string Bssid);
+    private sealed record WifiRow(string Ssid, string Signal, int Channel, string Band, string Standard, string Security, string Bssid, WifiNetwork Source);
 
     /// <summary>Eine Zeile der Bluetooth-Suche.</summary>
-    private sealed record BluetoothScanRow(string Name, string Signal, string Kind, string State, string Address);
+    private sealed record BluetoothScanRow(string Name, string Signal, string Kind, string State, string Address, BluetoothDevice Source);
 
     /// <summary>Text, wenn ein Gerät keinen Namen sendet.</summary>
     private const string NoName = "(ohne Namen)";
@@ -1202,6 +1203,27 @@ public partial class MainWindow : Window
 
     // ---- Scanner ---------------------------------------------------------------------------------
 
+    private const string WifiDetailHint = "Netz in der Liste anklicken, um Einzelheiten zu sehen.";
+    private const string BluetoothDetailHint = "Gerät in der Liste anklicken, um Einzelheiten zu sehen.";
+
+    /// <summary>Ergebnis der letzten WLAN-Suche; für die Kanalbelegung in den Einzelheiten.</summary>
+    private IReadOnlyList<WifiNetwork> _lastWifi = [];
+
+    /// <summary>Netz, mit dem der PC laut letzter Messung verbunden ist; leer, wenn keines.</summary>
+    private string _connectedSsid = "";
+
+    /// <summary>Zeigt die Einzelheiten des angeklickten WLAN-Zugangspunkts.</summary>
+    private void OnWifiSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        WifiDetailText.Text = WifiGrid.SelectedItem is WifiRow row
+            ? ScanDetails.Wifi(row.Source, _lastWifi, _connectedSsid)
+            : WifiDetailHint;
+
+    /// <summary>Zeigt die Einzelheiten des angeklickten Bluetooth-Geräts.</summary>
+    private void OnBluetoothScanSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        BluetoothDetailText.Text = BluetoothScanGrid.SelectedItem is BluetoothScanRow row
+            ? ScanDetails.Bluetooth(row.Source)
+            : BluetoothDetailHint;
+
     /// <summary>Sucht WLAN-Netze (dauert etwa 4 Sekunden) und zeigt sie, stärkstes Signal zuerst.</summary>
     private async void OnWifiScanClick(object sender, RoutedEventArgs e)
     {
@@ -1210,13 +1232,15 @@ public partial class MainWindow : Window
         try
         {
             var networks = await _monitor.ScanWifiAsync();
+            _lastWifi = networks;
             _wifiRows.Clear();
+            WifiDetailText.Text = WifiDetailHint;
             foreach (var n in networks)
             {
                 _wifiRows.Add(new WifiRow(
                     n.Ssid.Length > 0 ? n.Ssid : "(versteckt)",
                     $"{n.SignalDbm} dBm ({n.SignalPercent} %)",
-                    n.Channel, n.Band, n.Standard, n.Security, n.Bssid));
+                    n.Channel, n.Band, n.Standard, n.Security, n.Bssid, n));
             }
             var names = networks.Select(n => n.Ssid).Distinct().Count();
             WifiScanStatus.Text = networks.Count == 0
@@ -1249,8 +1273,9 @@ public partial class MainWindow : Window
                     d.SignalDbm is { } dbm ? $"{dbm} dBm" : "–",
                     d.Kind,
                     d.Connected ? "Verbunden" : d.Paired ? "Gekoppelt" : "Nicht gekoppelt",
-                    d.Address));
+                    d.Address, d));
             }
+            BluetoothDetailText.Text = BluetoothDetailHint;
             BluetoothScanStatus.Text = devices.Count > 0
                 ? $"{devices.Count} Geräte gefunden, Stand {DateTime.Now:HH:mm:ss}."
                 : _bluetoothRadio == "Aus"

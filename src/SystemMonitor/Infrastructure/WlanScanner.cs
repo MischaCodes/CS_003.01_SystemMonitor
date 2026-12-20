@@ -47,6 +47,8 @@ public sealed class WlanScanner : IDisposable
     private const int BssOffsetPhyType = 52;
     private const int BssOffsetRssi = 56;
     private const int BssOffsetQuality = 60;
+    private const int BssOffsetBeacon = 66;
+    private const int BssOffsetTimestamp = 72;
     private const int BssOffsetFrequency = 92;
 
     // Aufbau von WLAN_AVAILABLE_NETWORK (Größe 628 Byte): Profilname (512) vor der SSID.
@@ -153,7 +155,10 @@ public sealed class WlanScanner : IDisposable
                     rssi,
                     Marshal.ReadInt32(entry, BssOffsetQuality),
                     Wireless.Standard(Marshal.ReadInt32(entry, BssOffsetPhyType)),
-                    security.GetValueOrDefault(ssid, "unbekannt")));
+                    security.GetValueOrDefault(ssid, "unbekannt"),
+                    (int)(frequency / 1000),
+                    (ushort)Marshal.ReadInt16(entry, BssOffsetBeacon),
+                    Uptime(Marshal.ReadInt64(entry, BssOffsetTimestamp))));
             }
         }
         finally
@@ -162,6 +167,10 @@ public sealed class WlanScanner : IDisposable
         }
         return result;
     }
+
+    /// <summary>Laufzeit aus dem Zeitzähler des Zugangspunkts (Mikrosekunden); null, wenn er nichts Brauchbares meldet.</summary>
+    private static TimeSpan? Uptime(long microseconds) =>
+        microseconds > 0 && microseconds < TimeSpan.MaxValue.Ticks / 10 ? TimeSpan.FromTicks(microseconds * 10) : null;
 
     /// <summary>Verschlüsselung je Netzwerkname laut Windows-Liste der sichtbaren Netze.</summary>
     private Dictionary<string, string> ReadSecurity(Guid interfaceGuid)

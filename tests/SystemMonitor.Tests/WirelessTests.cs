@@ -90,3 +90,86 @@ public class BluetoothChangesTests
         Assert.Empty(BluetoothChanges.Describe(same, same));
     }
 }
+
+// Tests für die Einzelheiten, die beim Klick auf ein gefundenes Gerät erscheinen.
+
+/// <summary>Tests für <see cref="ScanDetails"/> und die zugehörigen Umrechnungen.</summary>
+public class ScanDetailsTests
+{
+    private static WifiNetwork Ap(string ssid, string bssid, int channel, string band, int dbm) =>
+        new(ssid, bssid, channel, band, dbm, Wireless.PercentFromDbm(dbm), "802.11ax (WLAN 6)", "WPA2-Personal", 2437, 100, TimeSpan.FromHours(30));
+
+    // Kanalbelegung: im 2,4-GHz-Band zählen Nachbarkanäle mit, im 5-GHz-Band nur derselbe Kanal.
+    [Fact]
+    public void Kanalbelegung_ZaehltNachbarn()
+    {
+        var me = Ap("A", "1", 6, "2,4 GHz", -50);
+        var all = new[]
+        {
+            me, Ap("B", "2", 6, "2,4 GHz", -60), Ap("C", "3", 8, "2,4 GHz", -70),
+            Ap("D", "4", 11, "2,4 GHz", -70), Ap("E", "5", 6, "5 GHz", -70)
+        };
+        Assert.Equal((1, 1), Wireless.ChannelLoad(me, all));
+        var five = Ap("E", "5", 36, "5 GHz", -70);
+        Assert.Equal((0, 0), Wireless.ChannelLoad(five, new[] { five, Ap("F", "6", 40, "5 GHz", -60) }));
+    }
+
+    // Der WLAN-Text nennt Verbindung, Signalurteil, Laufzeit und die weiteren Zugangspunkte desselben Netzes.
+    [Fact]
+    public void Wlan_Details_EnthaltenWesentliches()
+    {
+        var a = Ap("Heim", "AA", 6, "2,4 GHz", -52);
+        var b = Ap("Heim", "BB", 100, "5 GHz", -80);
+        var text = ScanDetails.Wifi(a, new[] { a, b }, "Heim");
+        Assert.Contains("mit diesem PC verbunden", text);
+        Assert.Contains("sehr gut", text);
+        Assert.Contains("1 Tage 6 Std.", text);
+        Assert.Contains("5 GHz Kanal 100, -80 dBm", text);
+    }
+
+    // Ein offenes oder schwaches Netz bekommt einen Hinweis.
+    [Fact]
+    public void Wlan_Details_WarnenBeiSchwachemSignal()
+    {
+        var weak = Ap("Fern", "CC", 1, "2,4 GHz", -85);
+        Assert.Contains("Signal ist schwach", ScanDetails.Wifi(weak, new[] { weak }, ""));
+    }
+
+    // Beim Bluetooth-Gerät erscheinen nur die Angaben, die Windows tatsächlich kennt.
+    [Fact]
+    public void Bluetooth_Details_LassenUnbekanntesWeg()
+    {
+        var minimal = new BluetoothDevice("AA:BB", "", false, false, "Low Energy", null);
+        var text = ScanDetails.Bluetooth(minimal);
+        Assert.Contains("sendet keinen Namen", text);
+        Assert.DoesNotContain("Signal:", text);
+        Assert.DoesNotContain("Hersteller", text);
+
+        var full = new BluetoothDevice("AA:BB", "Kopfhörer", true, true, "Klassisch", -55, "Audio/Video", "Acme", "X1", true, null);
+        var all = ScanDetails.Bluetooth(full);
+        Assert.Contains("verbunden", all);
+        Assert.Contains("nah (etwa 1–3 m)", all);
+        Assert.Contains("Hersteller: Acme", all);
+        Assert.Contains("Koppelbar: ja", all);
+        Assert.DoesNotContain("Nimmt Verbindungen an", all);
+        var le = new BluetoothDevice("AA:BB", "Sensor", false, false, "Low Energy", -90, "", "", "", null, true);
+        Assert.Contains("Nimmt Verbindungen an: ja", ScanDetails.Bluetooth(le));
+        var classicWithFlag = full with { Connectable = false };
+        Assert.DoesNotContain("Nimmt Verbindungen an", ScanDetails.Bluetooth(classicWithFlag));
+    }
+
+    // Laufzeit und Geräteklasse werden lesbar umgesetzt.
+    [Theory]
+    [InlineData(4, "Audio/Video (Kopfhörer, Lautsprecher, Freisprecheinrichtung)")]
+    [InlineData(5, "Peripherie (Maus, Tastatur, Controller)")]
+    [InlineData(31, "")]
+    public void Geraeteklasse(int major, string expected) => Assert.Equal(expected, Wireless.BluetoothClass(major));
+
+    [Fact]
+    public void Laufzeit_Formatierung()
+    {
+        Assert.Equal("3 Tage 4 Std.", Wireless.Duration(TimeSpan.FromHours(76)));
+        Assert.Equal("5 Std. 12 Min.", Wireless.Duration(new TimeSpan(5, 12, 0)));
+        Assert.Equal("7 Min.", Wireless.Duration(TimeSpan.FromMinutes(7)));
+    }
+}

@@ -244,7 +244,9 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                         <TextBlock Text="WLAN-Netze in der Umgebung" FontWeight="SemiBold" Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
@@ -253,7 +255,7 @@
                         <TextBlock x:Name="WifiScanStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
                                    Text="Noch nicht gesucht."/>
                     </StackPanel>
-                    <DataGrid x:Name="WifiGrid" Grid.Row="1">
+                    <DataGrid x:Name="WifiGrid" Grid.Row="1" SelectionChanged="OnWifiSelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Netzwerk" Binding="{Binding Ssid}" Width="2*"/>
                             <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
@@ -264,14 +266,18 @@
                             <DataGridTextColumn Header="Adresse (BSSID)" Binding="{Binding Bssid}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,6">
+                    <!-- Einzelheiten zum gewählten Zugangspunkt. -->
+                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                        <TextBlock x:Name="WifiDetailText" TextWrapping="Wrap" Text="Netz in der Liste anklicken, um Einzelheiten zu sehen."/>
+                    </Border>
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,6">
                         <TextBlock Text="Bluetooth-Geräte in der Umgebung" FontWeight="SemiBold" Foreground="{StaticResource Fg}" VerticalAlignment="Center"/>
                         <Button x:Name="BluetoothScanButton" Style="{StaticResource FlatButton}" Margin="12,0,0,0" Content="Bluetooth-Geräte suchen (10 s)"
                                 Click="OnBluetoothScanClick"/>
                         <TextBlock x:Name="BluetoothScanStatus" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"
                                    Text="Noch nicht gesucht."/>
                     </StackPanel>
-                    <DataGrid x:Name="BluetoothScanGrid" Grid.Row="3">
+                    <DataGrid x:Name="BluetoothScanGrid" Grid.Row="4" SelectionChanged="OnBluetoothScanSelectionChanged">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="*"/>
@@ -280,6 +286,10 @@
                             <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <!-- Einzelheiten zum gewählten Bluetooth-Gerät. -->
+                    <Border Grid.Row="5" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                        <TextBlock x:Name="BluetoothDetailText" TextWrapping="Wrap" Text="Gerät in der Liste anklicken, um Einzelheiten zu sehen."/>
+                    </Border>
                 </Grid>
             </TabItem>
 

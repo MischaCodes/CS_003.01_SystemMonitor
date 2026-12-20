@@ -9,8 +9,12 @@ namespace SystemMonitor.Domain;
 /// <param name="SignalPercent">Signalqualität laut Windows, 0–100.</param>
 /// <param name="Standard">WLAN-Standard, z. B. „802.11ax (WLAN 6)“.</param>
 /// <param name="Security">Verschlüsselung, z. B. „WPA2-Personal“ oder „Offen“.</param>
+/// <param name="FrequencyMhz">Mittenfrequenz in MHz.</param>
+/// <param name="BeaconMs">Abstand der Kennungssignale des Zugangspunkts in Millisekunden (meist 100).</param>
+/// <param name="Uptime">Laufzeit des Zugangspunkts seit seinem letzten Start laut dessen Zeitzähler; null, wenn unbekannt.</param>
 public sealed record WifiNetwork(
-    string Ssid, string Bssid, int Channel, string Band, int SignalDbm, int SignalPercent, string Standard, string Security);
+    string Ssid, string Bssid, int Channel, string Band, int SignalDbm, int SignalPercent, string Standard, string Security,
+    int FrequencyMhz = 0, int BeaconMs = 0, TimeSpan? Uptime = null);
 
 /// <summary>Ein Bluetooth-Gerät, gekoppelt oder in der Umgebung gefunden.</summary>
 /// <param name="Address">Bluetooth-Adresse, z. B. „AA:BB:CC:DD:EE:FF“; sie bleibt für das Gerät gleich.</param>
@@ -19,7 +23,14 @@ public sealed record WifiNetwork(
 /// <param name="Connected">Gerade verbunden.</param>
 /// <param name="Kind">„Klassisch“ oder „Low Energy“.</param>
 /// <param name="SignalDbm">Empfangsstärke in dBm beim Suchen; null, wenn Windows keine meldet.</param>
-public sealed record BluetoothDevice(string Address, string Name, bool Paired, bool Connected, string Kind, int? SignalDbm);
+/// <param name="DeviceClass">Geräteklasse, z. B. „Audio/Video“ oder „Peripherie (Maus, Tastatur)“; leer, wenn unbekannt.</param>
+/// <param name="Maker">Hersteller, falls das Gerät ihn meldet.</param>
+/// <param name="Model">Modellname, falls das Gerät ihn meldet.</param>
+/// <param name="CanPair">Ob sich das Gerät koppeln lässt; null, wenn unbekannt.</param>
+/// <param name="Connectable">Ob ein Low-Energy-Gerät gerade Verbindungen annimmt; null, wenn unbekannt.</param>
+public sealed record BluetoothDevice(
+    string Address, string Name, bool Paired, bool Connected, string Kind, int? SignalDbm,
+    string DeviceClass = "", string Maker = "", string Model = "", bool? CanPair = null, bool? Connectable = null);
 
 /// <summary>Stand von Bluetooth: Funkmodul und gekoppelte Geräte.</summary>
 /// <param name="Radio">Zustand des Funkmoduls, z. B. „Ein“, „Aus“ oder „nicht vorhanden“.</param>
@@ -91,6 +102,69 @@ public static class Wireless
             _ => "unbekannt"
         };
     }
+
+    /// <summary>Beurteilung der WLAN-Empfangsstärke in Worten.</summary>
+    /// <param name="dbm">Empfangsstärke in dBm.</param>
+    public static string SignalQuality(int dbm) => dbm switch
+    {
+        >= -50 => "ausgezeichnet",
+        >= -60 => "sehr gut",
+        >= -70 => "gut",
+        >= -80 => "schwach",
+        _ => "sehr schwach (Verbindung unzuverlässig)"
+    };
+
+    /// <summary>
+    /// Zählt die anderen Zugangspunkte, die denselben Kanal belegen, und – nur im 2,4-GHz-Band, wo sich Kanäle
+    /// überlappen – die auf Nachbarkanälen (bis vier Kanäle Abstand, bei 20 MHz Breite).
+    /// </summary>
+    /// <param name="network">Der betrachtete Zugangspunkt.</param>
+    /// <param name="all">Alle gefundenen Zugangspunkte.</param>
+    /// <returns>Anzahl auf demselben Kanal und Anzahl auf überlappenden Nachbarkanälen.</returns>
+    public static (int SameChannel, int Overlapping) ChannelLoad(WifiNetwork network, IEnumerable<WifiNetwork> all)
+    {
+        var others = all.Where(o => o.Bssid != network.Bssid && o.Band == network.Band).ToList();
+        var same = others.Count(o => o.Channel == network.Channel);
+        var overlap = network.Band == "2,4 GHz"
+            ? others.Count(o => o.Channel != network.Channel && Math.Abs(o.Channel - network.Channel) <= 4)
+            : 0;
+        return (same, overlap);
+    }
+
+    /// <summary>Grobe Entfernungsschätzung aus der Bluetooth-Signalstärke (hängt stark von Wänden und Gerät ab).</summary>
+    /// <param name="dbm">Empfangsstärke in dBm.</param>
+    public static string DistanceHint(int dbm) => dbm switch
+    {
+        >= -50 => "sehr nah (etwa unter 1 m)",
+        >= -65 => "nah (etwa 1–3 m)",
+        >= -80 => "mittel (etwa 3–10 m)",
+        _ => "weit weg oder durch Wände gedämpft"
+    };
+
+    /// <summary>Hauptklasse eines Bluetooth-Geräts (Teil des „Class of Device“-Codes) als deutscher Text.</summary>
+    /// <param name="majorClass">Hauptklasse laut Bluetooth-Spezifikation (0–31).</param>
+    public static string BluetoothClass(int majorClass) => majorClass switch
+    {
+        1 => "Computer",
+        2 => "Telefon",
+        3 => "Netzwerkzugang",
+        4 => "Audio/Video (Kopfhörer, Lautsprecher, Freisprecheinrichtung)",
+        5 => "Peripherie (Maus, Tastatur, Controller)",
+        6 => "Bild (Drucker, Scanner, Kamera)",
+        7 => "Wearable (Uhr, Tracker)",
+        8 => "Spielzeug",
+        9 => "Gesundheit (Messgerät)",
+        _ => ""
+    };
+
+    /// <summary>Laufzeit als kurzer Text, z. B. „3 Tage 4 Std.“, „5 Std. 12 Min.“ oder „7 Min.“.</summary>
+    /// <param name="span">Die Dauer.</param>
+    public static string Duration(TimeSpan span) => span switch
+    {
+        { TotalDays: >= 1 } => $"{(int)span.TotalDays} Tage {span.Hours} Std.",
+        { TotalHours: >= 1 } => $"{(int)span.TotalHours} Std. {span.Minutes} Min.",
+        _ => $"{Math.Max(0, (int)span.TotalMinutes)} Min."
+    };
 
     /// <summary>Hardware-Adresse als Text „AA:BB:CC:DD:EE:FF“.</summary>
     /// <param name="bytes">Die Adresse als Bytefolge (6 Bytes).</param>
