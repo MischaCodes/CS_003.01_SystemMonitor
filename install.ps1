@@ -100,6 +100,8 @@ function New-Shortcut([string]$Path) {
         $lnk.TargetPath = Join-Path $InstallDir $Exe
         $lnk.WorkingDirectory = $InstallDir
         $lnk.Description = $App
+        # Das Symbol ausdruecklich angeben, damit Startmenue, Desktop und Taskleiste nicht ein altes aus dem Symbolcache zeigen.
+        $lnk.IconLocation = "$(Join-Path $InstallDir $Exe),0"
         $lnk.Save()
     }
 }
