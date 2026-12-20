@@ -26,7 +26,8 @@ Daten ein …“ mit einem Laufbalken. Es schließt sich, sobald die ersten Mess
 | **Netzwerk / WLAN** | Alle Adapter mit Tempo, Durchsatz und IP-Adresse. Darüber eine **Diagnose nach OSI-Schichten** (siehe unten). |
 | **USB** | Oben die Laufwerke an USB (Sticks, externe Platten) mit Buchstabe, Name, Dateisystem, Größe und freiem Platz. Darunter die angeschlossenen USB-Geräte mit Art (Maus, Datenträger, Kamera ...) und Zustand; Hubs, Verbundgeräte und Teilfunktionen sind ausgeblendet (Schalter „Hubs und Unterfunktionen anzeigen“). Ein Klick auf ein Gerät zeigt unten Einzelheiten samt Treiber. Anstecken und Abziehen werden als Ereignis gemeldet. |
 | **Bluetooth** | Zustand des Funkmoduls und alle mit dem PC gekoppelten Geräte (Verbunden/Getrennt, klassisch oder Low Energy). Koppeln, Entkoppeln, Verbinden und Trennen werden als Ereignis gemeldet. |
-| **Scanner** | Auf Knopfdruck: **WLAN-Netze in der Umgebung** (je Zugangspunkt Signal in dBm und %, Kanal, Band, Standard, Verschlüsselung, BSSID) und **Bluetooth-Geräte in Reichweite** (10 Sekunden, auch fremde Geräte, mit Signalstärke). Die WLAN-Suche nutzt die native WLAN-API, die Bluetooth-Suche die Windows-Geräteerkennung; beides braucht keine Administratorrechte. |
+| **WLAN-Scanner** | Auf Knopfdruck: alle WLAN-Netze in der Umgebung, je Zugangspunkt mit Signal in dBm und %, Kanal, Band, Standard, Verschlüsselung und BSSID. Ein Klick zeigt Einzelheiten: Frequenz, Kennungssignal, Laufzeit des Zugangspunkts, Kanalbelegung, weitere Zugangspunkte desselben Netzes und Hinweise bei schwachem Signal oder vollem Kanal. Nutzt die native WLAN-API, keine Administratorrechte nötig. |
+| **Bluetooth-Scanner** | Auf Knopfdruck 10 Sekunden lang Bluetooth-Geräte in Reichweite (klassisch und Low Energy, auch fremde) mit Signalstärke, Art und Kopplungsstatus. Ein Klick zeigt Einzelheiten: Geräteklasse, grobe Entfernung, Koppelbarkeit, Verbindbarkeit. Nutzt die Windows-Geräteerkennung, keine Administratorrechte nötig. |
 | **Ereignisse** | WLAN-Wechsel, Ausfälle, USB- und Bluetooth-Ereignisse. Der Knopf „Windows-WLAN-Protokoll laden“ holt auch frühere Verbindungsabbrüche, die Windows selbst mitgeschrieben hat. |
 
 ### WLAN-Ausfälle und das Schichtenmodell (OSI)
@@ -52,7 +53,7 @@ auch neben einer laufenden Instanz.
 
 ## Administratorrechte und Treiber
 
-- **Netzwerk, WLAN, USB, Bluetooth und die Scanner** laufen ohne Administratorrechte.
+- **Netzwerk, WLAN, USB, Bluetooth und die beiden Scanner** laufen ohne Administratorrechte.
 - **Lüfter, Spannungen und viele Temperaturen** liest die Bibliothek LibreHardwareMonitor direkt aus der Hardware.
   Das geht nur **als Administrator**. Im Programm gibt es dafür den Knopf „Als Administrator neu starten“.
 - Für Mainboard-/Super-I/O-Chips braucht LibreHardwareMonitor (ab 0.9.5) den Kernel-Treiber **PawnIO**

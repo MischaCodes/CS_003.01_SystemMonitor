@@ -133,7 +133,8 @@ public partial class MainWindow : Window
         DescribeColumns(UsbGrid, Descriptions.UsbColumns);
         DescribeColumns(UsbDriveGrid, Descriptions.UsbDriveColumns);
         BluetoothTab.ToolTip = Tip(Descriptions.BluetoothTab);
-        ScannerTab.ToolTip = Tip(Descriptions.ScannerTab);
+        WifiScannerTab.ToolTip = Tip(Descriptions.WifiScannerTab);
+        BluetoothScannerTab.ToolTip = Tip(Descriptions.BluetoothScannerTab);
         DescribeColumns(BluetoothGrid, Descriptions.BluetoothColumns);
         DescribeColumns(WifiGrid, Descriptions.WifiColumns);
         DescribeColumns(BluetoothScanGrid, Descriptions.BluetoothScanColumns);

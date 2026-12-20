@@ -27,10 +27,15 @@ public static class Descriptions
         "Das Bluetooth-Funkmodul des PCs und alle mit ihm gekoppelten Geräte (Kopfhörer, Mäuse, Tastaturen ...) mit Verbindungszustand. " +
         "Koppeln, Verbinden und Trennen wird zusätzlich im Reiter „Ereignisse“ festgehalten.";
 
-    /// <summary>Erklärung des festen Reiters „Scanner“.</summary>
-    public const string ScannerTab =
-        "Sucht auf Knopfdruck nach WLAN-Netzen und Bluetooth-Geräten in der Umgebung. Zeigt Signalstärke, Kanal und Verschlüsselung – " +
-        "nützlich, um volle Kanäle, schwachen Empfang oder fremde Geräte zu finden.";
+    /// <summary>Erklärung des festen Reiters „WLAN-Scanner“.</summary>
+    public const string WifiScannerTab =
+        "Sucht auf Knopfdruck nach WLAN-Netzen in der Umgebung und zeigt je Zugangspunkt Signalstärke, Kanal, Band, Standard und Verschlüsselung. " +
+        "Ein Klick auf eine Zeile zeigt Einzelheiten und die Kanalbelegung – nützlich, um volle Kanäle oder schwachen Empfang zu finden.";
+
+    /// <summary>Erklärung des festen Reiters „Bluetooth-Scanner“.</summary>
+    public const string BluetoothScannerTab =
+        "Sucht auf Knopfdruck 10 Sekunden lang nach Bluetooth-Geräten in Reichweite, auch fremden, und zeigt Signalstärke, Art und Kopplungsstatus. " +
+        "Ein Klick auf eine Zeile zeigt Einzelheiten wie Geräteklasse und grobe Entfernung.";
 
     /// <summary>Erklärung des festen Reiters „Lüfter“.</summary>
     public const string FanTab =
