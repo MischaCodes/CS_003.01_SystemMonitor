@@ -1,5 +1,5 @@
 ﻿<Window x:Class="SystemMonitor.Presentation.MainWindow"
-        Icon="/app.ico"
+        Icon="/SystemMonitor;component/app.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:SystemMonitor.Presentation"
