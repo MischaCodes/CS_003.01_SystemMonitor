@@ -1132,6 +1132,7 @@ public partial class MainWindow : Window
         public string Maker => Device.Maker;
         public string Kind => Formatter.UsbKind(Device.Class);
         public string State => Formatter.UsbState(Device.Status, Device.ErrorCode);
+        public string Speed => Device.Speed?.Short ?? "–";
     }
 
     /// <summary>Zeigt Einzelheiten zum gewählten USB-Gerät; den Treiber fragt Windows im Hintergrund ab.</summary>
@@ -1150,6 +1151,8 @@ public partial class MainWindow : Window
             $"Art: {row.Kind}" + (d.Class.Length > 0 ? $" (Klasse „{d.Class}“)" : ""),
             $"Hersteller: {d.Maker}",
             $"Zustand: {row.State}",
+            d.Speed is { } speed ? $"Geschwindigkeit am Anschluss: {speed.Name}" : "",
+            d.Speed is { Hint.Length: > 0 } slow ? "Hinweis: " + slow.Hint : "",
             d.Service.Length > 0 ? $"Treiberdienst: {d.Service}" : "",
             d.HardwareId.Length > 0 ? $"Hardware-Kennung: {d.HardwareId}" : "",
             $"Geräte-ID: {d.Id}"

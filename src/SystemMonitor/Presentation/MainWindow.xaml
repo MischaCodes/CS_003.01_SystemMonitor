@@ -200,6 +200,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
+                            <DataGridTextColumn Header="Tempo" Binding="{Binding Speed}" Width="Auto"/>
                             <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
                             <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="*"/>
                             <DataGridTextColumn Header="Geräte-ID" Binding="{Binding Id}" Width="2*"/>

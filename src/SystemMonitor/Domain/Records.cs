@@ -66,9 +66,10 @@ public sealed record PingResult(string Target, bool Success, long RoundTripMs);
 /// <param name="Service">Name des zuständigen Treiberdienstes, z. B. „usbhub3“.</param>
 /// <param name="ErrorCode">Fehlercode des Geräte-Managers; 0 = kein Fehler.</param>
 /// <param name="HardwareId">Hardware-Kennung (Hersteller- und Produktnummer, z. B. „USB\\VID_0781&amp;PID_5581“).</param>
+/// <param name="Speed">Geschwindigkeit am Anschluss; null, wenn nicht ermittelbar (z. B. Teilfunktionen, Hubs ohne Angabe).</param>
 public sealed record UsbDevice(
     string Id, string Name, string Maker, string Status,
-    string Class = "", string Service = "", int ErrorCode = 0, string HardwareId = "");
+    string Class = "", string Service = "", int ErrorCode = 0, string HardwareId = "", UsbSpeed? Speed = null);
 
 /// <summary>Zusatzangaben zum Treiber eines USB-Geräts; werden erst beim Auswählen des Geräts abgefragt.</summary>
 public sealed record UsbDriverInfo(string Provider, string Version, string Date, string InfFile);

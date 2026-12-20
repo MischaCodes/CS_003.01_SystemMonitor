@@ -190,6 +190,7 @@ public static class Descriptions
     {
         ["Gerät"] = "Name des USB-Geräts laut Windows-Treiber. Anklicken zeigt unten Einzelheiten samt Treiber.",
         ["Art"] = "Geräteart laut Windows, z. B. Maus, Tastatur, Datenträger, Kamera, Audio oder USB-Hub.",
+        ["Tempo"] = "Mit welcher USB-Geschwindigkeit das Gerät am Anschluss läuft (USB 2.0 = 480 Mbit/s, USB 3.0 = 5 Gbit/s). Läuft ein USB-3-Gerät nur mit USB 2.0, steht ein Hinweis in den Einzelheiten. „–“: nicht ermittelbar, z. B. bei Teilfunktionen und Hubs.",
         ["Hersteller"] = "Hersteller laut Treiber; bei Standardgeräten steht hier die Treibergruppe, z. B. „Standard-USB-Hostcontroller“.",
         ["Status"] = "„OK“: Das Gerät arbeitet. Sonst steht hier das Problem, das Windows meldet, meist fehlt der Treiber.",
         ["Geräte-ID"] = "Eindeutige Kennung des Geräts (Hersteller-, Produkt- und Seriennummer). Bleibt beim Abziehen und Anstecken gleich."

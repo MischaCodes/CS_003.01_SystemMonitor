@@ -281,7 +281,7 @@ public partial class App : System.Windows.Application
         lines.AddRange((network?.Wlan ?? []).Select(w => $"{w.InterfaceName}: verbunden={w.Connected} SSID={w.Ssid} Signal={w.SignalPercent}% Rx={w.RxMbps} Tx={w.TxMbps} Mbit/s Zugangspunkt={w.Bssid} ({Domain.OuiTable.Default.Lookup(w.Bssid)})"));
         lines.Add($"Ping Router: {network?.Gateway}  Internet: {network?.Internet}  DNS: {network?.DnsOk}");
         lines.Add($"--- USB ({usb.Count})");
-        lines.AddRange(usb.Select(u => $"{u.Name} | {u.Maker} | {u.Status}"));
+        lines.AddRange(usb.Select(u => $"{u.Name} | {u.Maker} | {u.Status} | Tempo: {u.Speed?.Name ?? "–"}{(u.Speed is { Hint.Length: > 0 } ? " | HINWEIS: " + u.Speed.Hint : "")} | {u.Id}"));
         lines.Add($"--- USB-Laufwerke ({usbDrives.Count})");
         lines.AddRange(usbDrives.Select(d =>
             $"{d.Letter} | {d.Label} | {d.Model} | {d.FileSystem} | {Formatter.Size(d.TotalBytes)} | frei {Formatter.Size(d.FreeBytes)}"));
