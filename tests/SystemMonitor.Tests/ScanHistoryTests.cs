@@ -45,7 +45,7 @@ public class ScanHistoryTests
         Assert.Equal(2, b.RunsSinceFirst);
         Assert.Equal(T0, b.LastSeen);
         Assert.Equal(new int?[] { -60, null }, h.Series("b"));
-        Assert.Equal("seit 14:00:00 (1 von 2)", b.Text);
+        Assert.Equal("seit 14:00:00 (1/2)", b.Text);
     }
 
     [Fact]
@@ -106,5 +106,33 @@ public class ScanHistoryTests
         Assert.Contains("Hersteller laut Adresse: Testbau", text);
         Assert.Contains("mit DIESEM Zugangspunkt", text);
         Assert.Contains("seit 14:00:00 in 2 von 2 Läufen", text);
+    }
+}
+
+public class BluetoothDetailsTests
+{
+    private static readonly DateTime T0 = new(2026, 12, 20, 15, 0, 0);
+
+    [Fact]
+    public void Details_zeigen_Akku_Sichtung_und_Funkchip_bei_oeffentlicher_Adresse()
+    {
+        var device = new BluetoothDevice("3C:BB:CC:00:00:09", "Kopfhörer", true, true, "Klassisch", -60, BatteryPercent: 80);
+        var h = new ScanHistory();
+        h.Record(T0, new[] { (Wireless.BluetoothKey(device), device.SignalDbm) });
+        h.Record(T0.AddSeconds(30), new[] { (Wireless.BluetoothKey(device), device.SignalDbm) });
+        var text = ScanDetails.Bluetooth(device, h.Get(Wireless.BluetoothKey(device)), new OuiTable(new[] { "3CBBCC\tTestbau" }));
+        Assert.Contains("Akku: 80 %", text);
+        Assert.Contains("Gesehen: seit 15:00:00 in 2 von 2 Läufen", text);
+        Assert.Contains("Funkchips laut Adresse: Testbau", text);
+    }
+
+    [Fact]
+    public void Zufallsadressen_verraten_keinen_Hersteller_und_Schluessel_trennt_die_Art()
+    {
+        var advert = new BluetoothAdvert("Zufällig", null, 1, -70, -70, null, "", [], "", "", "", "");
+        var random = new BluetoothDevice("3C:BB:CC:00:00:09", "", false, false, "Low Energy", -70, Advert: advert);
+        Assert.DoesNotContain("Funkchips", ScanDetails.Bluetooth(random, null, new OuiTable(new[] { "3CBBCC\tTestbau" })));
+        Assert.NotEqual(Wireless.BluetoothKey(random), Wireless.BluetoothKey(random with { Kind = "Klassisch" }));
+        Assert.DoesNotContain("Akku", ScanDetails.Bluetooth(random));
     }
 }

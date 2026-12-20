@@ -212,6 +212,7 @@ public static class Descriptions
         ["Gerät"] = "Name, den das Gerät sendet; ohne Namen steht „(ohne Namen)“.",
         ["Verbindung"] = "„Verbunden“: Das Gerät ist gerade mit dem PC in Verbindung. „Getrennt“: gekoppelt, aber aus, außer Reichweite oder anderweitig verbunden.",
         ["Art"] = "„Klassisch“ ist das herkömmliche Bluetooth (Kopfhörer, Lautsprecher). „Low Energy“ ist das sparsame Bluetooth (Mäuse, Tastaturen, Sensoren).",
+        ["Akku"] = "Akkustand in Prozent, wenn Windows ihn für das gekoppelte Gerät kennt (nicht jedes Gerät meldet ihn). „–“: unbekannt.",
         ["Adresse"] = "Eindeutige Bluetooth-Adresse des Geräts; bleibt dauerhaft gleich."
     };
 
@@ -229,7 +230,7 @@ public static class Descriptions
         ["Adresse (BSSID)"] = "Hardware-Adresse des einzelnen Zugangspunkts. Ein Netz kann mehrere haben (z. B. je Band).",
         ["Status"] = "„Verbunden“: mit diesem Zugangspunkt ist der PC gerade verbunden. „Neu“: im letzten Lauf zum ersten Mal gesehen (erst ab dem zweiten Lauf).",
         ["Hersteller"] = "Hersteller des Funkchips laut Adresse (IEEE-Liste). Leer bei zufällig vergebenen Adressen, wie sie Telefone und Hotspots nutzen, und bei unbekannten.",
-        ["Sichtbar"] = "Seit wann der Zugangspunkt in den Suchläufen auftaucht und in wie vielen der Läufe seither er zu sehen war, z. B. „seit 14:20:05 (5 von 8)“. Hilft, Dauernetze von Vorbeifahrenden zu trennen."
+        ["Sichtbar"] = "Seit wann der Zugangspunkt in den Suchläufen auftaucht und in wie vielen der Läufe seither er zu sehen war, z. B. „seit 14:20:05 (5/8)“. Hilft, Dauernetze von Vorbeifahrenden zu trennen."
     };
 
     /// <summary>Erklärungen der Spalten der Bluetooth-Suche.</summary>
@@ -238,7 +239,9 @@ public static class Descriptions
         ["Gerät"] = "Name, den das Gerät sendet. Viele Geräte senden keinen Namen und erscheinen nur mit ihrer Adresse.",
         ["Signal"] = "Empfangsstärke in dBm: näher an 0 ist stärker, das Gerät ist also meist näher. Nicht jedes Gerät meldet einen Wert.",
         ["Art"] = "„Klassisch“ oder „Low Energy“ (siehe Reiter „Bluetooth“).",
-        ["Hersteller"] = "Hersteller laut Gerät oder, wenn nur eine Kennung gesendet wird, die Kennung (z. B. 0x004C = Apple). „–“: nichts gesendet.",
+        ["Hersteller"] = "Hersteller laut Gerät, laut Hersteller-Kennung der Sendepakete (Liste der Bluetooth SIG) oder – bei öffentlicher Adresse – des Funkchips (mit Zusatz „Funkchip“). „–“: nichts gesendet; viele Geräte tarnen sich mit wechselnden Zufallsadressen.",
+        ["Akku"] = "Akkustand in Prozent, nur bei gekoppelten Geräten, die ihn Windows melden. „–“: unbekannt.",
+        ["Gesehen"] = "Seit wann das Gerät in den Suchläufen auftaucht und in wie vielen Läufen seither es zu hören war, z. B. „seit 15:02:10 (4/6)“, also 4 von 6 Läufen. Geräte mit wechselnder Zufallsadresse erscheinen immer wieder „neu“.",
         ["Klasse"] = "Geräteart laut Gerät (z. B. Audio/Video, Computer, Telefon). „–“: Das Gerät meldet keine.",
         ["Status"] = "„Gekoppelt“ und „Verbunden“ betreffen diesen PC; „Nicht gekoppelt“ sind fremde Geräte in Reichweite.",
         ["Adresse"] = "Bluetooth-Adresse des Geräts. Manche Geräte wechseln sie aus Datenschutzgründen regelmäßig."

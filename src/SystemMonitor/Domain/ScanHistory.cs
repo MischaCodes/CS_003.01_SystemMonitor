@@ -9,8 +9,8 @@ namespace SystemMonitor.Domain;
 /// <param name="Present">Wahr, wenn es im jüngsten Lauf zu sehen war.</param>
 public sealed record Sighting(DateTime FirstSeen, DateTime LastSeen, int SeenRuns, int RunsSinceFirst, bool IsNew, bool Present)
 {
-    /// <summary>Kurztext für die Tabelle, z. B. „seit 14:20 (5 von 8)“ oder „neu“.</summary>
-    public string Text => IsNew ? "neu" : $"seit {FirstSeen:HH:mm:ss} ({SeenRuns} von {RunsSinceFirst})";
+    /// <summary>Kurztext für die Tabelle, z. B. „seit 14:20:05 (5/8)“ oder „neu“.</summary>
+    public string Text => IsNew ? "neu" : $"seit {FirstSeen:HH:mm:ss} ({SeenRuns}/{RunsSinceFirst})";
 }
 
 /// <summary>

@@ -94,7 +94,7 @@ public sealed class BluetoothService
                     d.ConnectionStatus == WinBt.BluetoothConnectionStatus.Connected, "Low Energy", null));
             }
         }
-        return new BluetoothSnapshot(radio, Merge(devices).OrderBy(d => d.Name).ToList());
+        return new BluetoothSnapshot(radio, Merge(devices).Select(WithBattery).OrderBy(d => d.Name).ToList());
     }
 
     /// <summary>Name des Geräts; leer, wenn Windows nur die Adresse als Namen liefert.</summary>
@@ -185,10 +185,14 @@ public sealed class BluetoothService
                 .Select(f => ToDevice(f.Key, f.Value.Name, f.Value.Props))
                 .OfType<BluetoothDevice>()
                 .ToList();
-            var merged = Merge(devices).Select(d => AttachAdvert(d, adverts)).ToList();
+            var merged = Merge(devices).Select(d => WithBattery(AttachAdvert(d, adverts))).ToList();
             return merged.OrderByDescending(d => d.SignalDbm ?? int.MinValue).ThenBy(d => d.Name).ToList();
         }
     }
+
+    /// <summary>Ergänzt bei gekoppelten Geräten den Akkustand, soweit Windows ihn kennt.</summary>
+    private static BluetoothDevice WithBattery(BluetoothDevice device) =>
+        device.Paired && BluetoothBattery.Read(device.Address) is { } percent ? device with { BatteryPercent = percent } : device;
 
     /// <summary>Hängt dem Low-Energy-Gerät die mitgehörten Sendedaten an; fehlt ein Name oder Hersteller, werden sie daraus ergänzt.</summary>
     private static BluetoothDevice AttachAdvert(BluetoothDevice device, Dictionary<ulong, AdvertCollector> adverts)
@@ -357,5 +361,6 @@ public sealed class BluetoothService
             g.Select(d => d.Maker).FirstOrDefault(m => m.Length > 0) ?? "",
             g.Select(d => d.Model).FirstOrDefault(m => m.Length > 0) ?? "",
             g.Select(d => d.CanPair).FirstOrDefault(c => c is not null),
-            g.Select(d => d.Connectable).FirstOrDefault(c => c is not null)));
+            g.Select(d => d.Connectable).FirstOrDefault(c => c is not null),
+            BatteryPercent: g.Select(d => d.BatteryPercent).FirstOrDefault(b => b is not null)));
 }

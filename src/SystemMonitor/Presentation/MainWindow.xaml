@@ -227,6 +227,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Gerät" Binding="{Binding Name}" Width="2*"/>
                             <DataGridTextColumn Header="Verbindung" Binding="{Binding State}" Width="*"/>
+                            <DataGridTextColumn Header="Akku" Binding="{Binding Battery}" Width="Auto"/>
                             <DataGridTextColumn Header="Art" Binding="{Binding Kind}" Width="*"/>
                             <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
                         </DataGrid.Columns>
@@ -315,6 +316,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
                         <Button x:Name="BluetoothScanButton" Style="{StaticResource FlatButton}" Margin="0" Content="Bluetooth-Geräte suchen (10 s)"
@@ -336,11 +338,22 @@
                             <DataGridTextColumn Header="Hersteller" Binding="{Binding Maker}" Width="*"/>
                             <DataGridTextColumn Header="Klasse" Binding="{Binding Class}" Width="*"/>
                             <DataGridTextColumn Header="Status" Binding="{Binding State}" Width="*"/>
+                            <DataGridTextColumn Header="Akku" Binding="{Binding Battery}" Width="Auto"/>
                             <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/>
+                            <DataGridTextColumn Header="Gesehen" Binding="{Binding Seen}" Width="Auto"/>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <!-- Signalverlauf der stärksten Geräte und des gewählten. -->
+                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
+                                       Text="Signalverlauf (dBm je Suchlauf)"
+                                       ToolTip="Das Signal der stärksten Geräte über die letzten Suchläufe, das gewählte Gerät dick. Je näher an 0 dBm, desto näher das Gerät. Mit eingeschalteter Wiederholung sieht man, wer dauerhaft da ist und wer nur vorbeikommt. Lücken heißen: in diesem Lauf nicht gehört."/>
+                            <ui:SeriesChart x:Name="BluetoothSignalChart" Height="130"/>
+                        </DockPanel>
+                    </Border>
                     <!-- Einzelheiten zum gewählten Bluetooth-Gerät. -->
-                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                    <Border Grid.Row="3" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
                         <TextBlock x:Name="BluetoothDetailText" TextWrapping="Wrap" Text="Gerät in der Liste anklicken, um Einzelheiten zu sehen."/>
                     </Border>
                 </Grid>

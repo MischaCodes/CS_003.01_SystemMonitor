@@ -1191,7 +1191,7 @@ public partial class MainWindow : Window
     // ---- Bluetooth -------------------------------------------------------------------------------
 
     /// <summary>Eine Zeile der Liste gekoppelter Geräte.</summary>
-    private sealed record BluetoothRow(string Name, string State, string Kind, string Address);
+    private sealed record BluetoothRow(string Name, string State, string Kind, string Address, string Battery = "–");
 
     /// <summary>Eine Zeile der WLAN-Suche (Signal als Text, z. B. „-53 dBm (86 %)“).</summary>
     private sealed record WifiRow(
@@ -1200,7 +1200,8 @@ public partial class MainWindow : Window
 
     /// <summary>Eine Zeile der Bluetooth-Suche.</summary>
     private sealed record BluetoothScanRow(
-        string Name, string Signal, string Kind, string Maker, string Class, string State, string Address, BluetoothDevice Source);
+        string Name, string Signal, string Kind, string Maker, string Class, string State, string Address, BluetoothDevice Source,
+        string Battery = "–", string Seen = "");
 
     /// <summary>Text, wenn ein Gerät keinen Namen sendet.</summary>
     private const string NoName = "(ohne Namen)";
@@ -1220,7 +1221,8 @@ public partial class MainWindow : Window
             d.Name.Length > 0 ? d.Name : NoName,
             d.Connected ? "Verbunden" : "Getrennt",
             d.Kind,
-            d.Address)).ToList();
+            d.Address,
+            d.BatteryPercent is { } battery ? $"{battery} %" : "–")).ToList();
         BluetoothEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_bluetoothRows.SequenceEqual(rows))
         {
@@ -1295,10 +1297,60 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Zeigt die Einzelheiten des angeklickten Bluetooth-Geräts.</summary>
-    private void OnBluetoothScanSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+    private void OnBluetoothScanSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
         BluetoothDetailText.Text = BluetoothScanGrid.SelectedItem is BluetoothScanRow row
-            ? ScanDetails.Bluetooth(row.Source)
+            ? ScanDetails.Bluetooth(row.Source, _bluetoothHistory.Get(Wireless.BluetoothKey(row.Source)), OuiTable.Default)
             : BluetoothDetailHint;
+        UpdateBluetoothChart();
+    }
+
+    /// <summary>Merkt sich, wie lange und wie oft jedes Bluetooth-Gerät gehört wurde, samt Signalverlauf.</summary>
+    private readonly ScanHistory _bluetoothHistory = new();
+
+    /// <summary>Zeichnet den Signalverlauf des gewählten und der stärksten Geräte (höchstens 6 Linien).</summary>
+    private void UpdateBluetoothChart()
+    {
+        var selected = (BluetoothScanGrid.SelectedItem as BluetoothScanRow)?.Source;
+        var wanted = new List<BluetoothDevice>();
+        void Add(BluetoothDevice? d)
+        {
+            if (d is not null && wanted.All(w => Wireless.BluetoothKey(w) != Wireless.BluetoothKey(d)) && wanted.Count < 6)
+            {
+                wanted.Add(d);
+            }
+        }
+        Add(selected);
+        foreach (var d in _lastBluetooth.Where(d => d.SignalDbm is not null).OrderByDescending(d => d.SignalDbm))
+        {
+            Add(d);
+        }
+        var series = wanted.Select(d => new ChartSeries(
+            d.Name.Length > 0 ? d.Name : d.Address,
+            ChannelChart.ColorFor(Wireless.BluetoothKey(d)),
+            _bluetoothHistory.Series(Wireless.BluetoothKey(d)).Select(v => (double?)v).ToList(),
+            selected is not null && Wireless.BluetoothKey(d) == Wireless.BluetoothKey(selected))).ToList();
+        var runs = Math.Min(_bluetoothHistory.Runs, ScanHistory.MaxRuns);
+        BluetoothSignalChart.SetSeries(series, -100, -20, "dBm",
+            _bluetoothHistory.Runs < 2 ? "Der Verlauf braucht mindestens zwei Suchläufe – Wiederholung einschalten." : "",
+            runs < 2 ? "älter" : runs == 2 ? "vor 1 Lauf" : $"vor {runs - 1} Läufen");
+    }
+
+    /// <summary>Herstellertext für die Liste: Name aus dem Gerät, sonst Kennung, sonst (bei öffentlicher Adresse) der Funkchip-Hersteller.</summary>
+    private static string BluetoothMaker(BluetoothDevice d)
+    {
+        if (d.Maker.Length > 0)
+        {
+            return d.Maker;
+        }
+        if (d.Advert?.CompanyId is { } id)
+        {
+            return BluetoothNames.CompanyHex(id);
+        }
+        return (d.Kind == "Klassisch" || d.Advert?.AddressType == "Öffentlich") && OuiTable.Default.Lookup(d.Address) is { Length: > 0 } chip
+            ? chip + " (Funkchip)"
+            : "–";
+    }
 
     /// <summary>Ergebnis und Zeitpunkt der letzten Bluetooth- und WLAN-Suche, für den CSV-Export.</summary>
     private IReadOnlyList<BluetoothDevice> _lastBluetooth = [];
@@ -1484,6 +1536,10 @@ public partial class MainWindow : Window
             _lastBluetooth = devices;
             _bluetoothScanTime = DateTime.Now;
             BluetoothExportButton.IsEnabled = devices.Count > 0;
+            if (devices.Count > 0 || _bluetoothHistory.Runs > 0)
+            {
+                _bluetoothHistory.Record(_bluetoothScanTime, devices.Select(d => (Wireless.BluetoothKey(d), d.SignalDbm)));
+            }
             _bluetoothScanRows.Clear();
             foreach (var d in devices)
             {
@@ -1491,11 +1547,14 @@ public partial class MainWindow : Window
                     d.Name.Length > 0 ? d.Name : NoName,
                     d.SignalDbm is { } dbm ? $"{dbm} dBm" : "–",
                     d.Kind,
-                    d.Maker.Length > 0 ? d.Maker : d.Advert?.CompanyId is { } id ? BluetoothNames.CompanyHex(id) : "–",
+                    BluetoothMaker(d),
                     d.DeviceClass.Length > 0 ? d.DeviceClass.Split(" (")[0] : "–",
                     d.Connected ? "Verbunden" : d.Paired ? "Gekoppelt" : "Nicht gekoppelt",
-                    d.Address, d));
+                    d.Address, d,
+                    d.BatteryPercent is { } battery ? $"{battery} %" : "–",
+                    _bluetoothHistory.Get(Wireless.BluetoothKey(d))?.Text ?? ""));
             }
+            UpdateBluetoothChart();
             BluetoothScanGrid.SelectedItem = selected.Address is null
                 ? null
                 : _bluetoothScanRows.FirstOrDefault(r => r.Source.Address == selected.Address && r.Source.Kind == selected.Kind);

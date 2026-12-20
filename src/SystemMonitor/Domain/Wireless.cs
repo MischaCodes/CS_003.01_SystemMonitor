@@ -30,10 +30,11 @@ public sealed record WifiNetwork(
 /// <param name="CanPair">Ob sich das Gerät koppeln lässt; null, wenn unbekannt.</param>
 /// <param name="Connectable">Ob ein Low-Energy-Gerät gerade Verbindungen annimmt; null, wenn unbekannt.</param>
 /// <param name="Advert">Was das Gerät beim Suchen gesendet hat (nur Low Energy); null, wenn nichts empfangen wurde.</param>
+/// <param name="BatteryPercent">Akkustand in Prozent, wenn das gekoppelte Gerät ihn meldet; sonst null.</param>
 public sealed record BluetoothDevice(
     string Address, string Name, bool Paired, bool Connected, string Kind, int? SignalDbm,
     string DeviceClass = "", string Maker = "", string Model = "", bool? CanPair = null, bool? Connectable = null,
-    BluetoothAdvert? Advert = null);
+    BluetoothAdvert? Advert = null, int? BatteryPercent = null);
 
 /// <summary>Was ein Low-Energy-Gerät bei der Suche per Funk ausgesendet hat.</summary>
 /// <param name="AddressType">„Öffentlich“ (feste Adresse) oder „Zufällig“ (kann wechseln); leer, wenn unbekannt.</param>
@@ -189,6 +190,10 @@ public static class Wireless
     /// <summary>Hardware-Adresse als Text „AA:BB:CC:DD:EE:FF“.</summary>
     /// <param name="bytes">Die Adresse als Bytefolge (6 Bytes).</param>
     public static string Address(IEnumerable<byte> bytes) => string.Join(':', bytes.Select(b => b.ToString("X2")));
+
+    /// <summary>Schlüssel eines Geräts für die Sichtungs-Historie: Art und Adresse (dieselbe Adresse kann klassisch und Low Energy vorkommen).</summary>
+    /// <param name="device">Das Gerät.</param>
+    public static string BluetoothKey(BluetoothDevice device) => $"{device.Kind}|{device.Address}";
 
     /// <summary>Bluetooth-Adresse (48 Bit als Zahl) als Text „AA:BB:CC:DD:EE:FF“.</summary>
     /// <param name="address">Adresse wie Windows sie liefert.</param>

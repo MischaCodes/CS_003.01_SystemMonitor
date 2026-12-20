@@ -162,7 +162,10 @@ public static class ScanDetails
 
     /// <summary>Einzelheiten zu einem gefundenen Bluetooth-Gerät.</summary>
     /// <param name="device">Das gewählte Gerät.</param>
-    public static string Bluetooth(BluetoothDevice device)
+    /// <param name="device">Das gewählte Gerät.</param>
+    /// <param name="sighting">Wie lange und wie oft es bei den bisherigen Läufen zu sehen war; null, wenn unbekannt.</param>
+    /// <param name="vendors">Herstellerliste für öffentliche Adressen; null ohne Angabe.</param>
+    public static string Bluetooth(BluetoothDevice device, Sighting? sighting = null, OuiTable? vendors = null)
     {
         var lines = new List<string>
         {
@@ -174,6 +177,24 @@ public static class ScanDetails
         if (device.SignalDbm is { } dbm)
         {
             lines.Add($"Signal: {dbm} dBm – grobe Einschätzung: {Wireless.DistanceHint(dbm)}");
+        }
+        if (device.BatteryPercent is { } battery)
+        {
+            lines.Add($"Akku: {battery} %");
+        }
+        if (sighting is not null)
+        {
+            lines.Add(sighting.IsNew
+                ? "Gesehen: neu, im letzten Lauf zum ersten Mal"
+                : $"Gesehen: seit {sighting.FirstSeen:HH:mm:ss} in {sighting.SeenRuns} von {sighting.RunsSinceFirst} Läufen"
+                    + (sighting.Present ? "" : $", zuletzt um {sighting.LastSeen:HH:mm:ss}"));
+        }
+        // Öffentliche Adressen (klassisch, manche Low-Energy-Geräte) verraten den Hersteller des Funkchips; zufällige nicht.
+        if (vendors is not null && device.Maker.Length == 0 && device.Advert?.Maker is not { Length: > 0 }
+            && (device.Kind == "Klassisch" || device.Advert?.AddressType == "Öffentlich")
+            && vendors.Lookup(device.Address) is { Length: > 0 } byAddress)
+        {
+            lines.Add($"Hersteller des Funkchips laut Adresse: {byAddress}");
         }
         if (device.DeviceClass.Length > 0)
         {
