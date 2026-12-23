@@ -18,6 +18,8 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
             <Button x:Name="ElevateButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}"
                     Content="Als Administrator neu starten" Click="OnElevateClick"/>
+            <Button x:Name="InfoButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Margin="0,0,8,0"
+                    Content="Info" Click="OnInfoClick" ToolTip="Erklärt die Reiter und die angezeigten Werte"/>
             <TextBlock x:Name="StatusText" VerticalAlignment="Center" Foreground="{StaticResource Muted}"
                        TextWrapping="Wrap"/>
         </DockPanel>

@@ -254,6 +254,22 @@ public partial class MainWindow : Window
     /// <summary>Schaltet Cooler Boost auf den ursprünglichen Zustand zurück (siehe <see cref="MonitorService.RestoreFans"/>); für Abstürze und das Beenden.</summary>
     public void RestoreFans() => _monitor.RestoreFans();
 
+    /// <summary>Das Infofenster, solange es offen ist.</summary>
+    private InfoWindow? _info;
+
+    /// <summary>Knopf „Info“: öffnet die Erklärungen; ist das Fenster schon offen, kommt es nach vorn.</summary>
+    private void OnInfoClick(object sender, RoutedEventArgs e)
+    {
+        if (_info is not null)
+        {
+            _info.Activate();
+            return;
+        }
+        _info = new InfoWindow { Owner = this };
+        _info.Closed += (_, _) => _info = null;
+        _info.Show();
+    }
+
     /// <summary>Startet das Programm neu und fordert dabei Administratorrechte an (Windows fragt nach).</summary>
     private void OnElevateClick(object sender, RoutedEventArgs e)
     {
