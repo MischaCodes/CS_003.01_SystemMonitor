@@ -8,10 +8,16 @@ namespace SystemMonitor.Infrastructure;
 /// </summary>
 internal static class BluetoothBattery
 {
-    /// <summary>Eigenschaft DEVPKEY_Bluetooth_Battery: GUID {104EA319-6EE2-4701-BD47-8DDBF425BBAA}, Nummer 2, Typ Byte.</summary>
-    private static readonly Guid BatteryKeyGuid = new("104EA319-6EE2-4701-BD47-8DDBF425BBAA");
+    /// <summary>
+    /// Eigenschaften mit dem Akkustand (jeweils Nummer 2): DEVPKEY_Bluetooth_Battery {…BBAA} bei Mäusen, Tastaturen und
+    /// BLE-Geräten, und {…BBE5} am Knoten „Hands-Free AG“ (HFP) bei klassischen Headsets (am G2 geprüft).
+    /// </summary>
+    private static readonly Guid[] BatteryKeyGuids =
+    [
+        new("104EA319-6EE2-4701-BD47-8DDBF425BBAA"),
+        new("104EA319-6EE2-4701-BD47-8DDBF425BBE5"),
+    ];
     private const uint BatteryKeyPid = 2;
-    private const uint TypeByte = 0x03;
 
     private const uint FilterEnumerator = 0x1;
     private const uint FilterPresent = 0x100;
@@ -85,11 +91,17 @@ internal static class BluetoothBattery
         {
             return null;
         }
-        var key = new DevPropKey { Fmtid = BatteryKeyGuid, Pid = BatteryKeyPid };
-        var data = new byte[4];
-        var size = (uint)data.Length;
-        return CM_Get_DevNode_PropertyW(node, ref key, out var type, data, ref size, 0) == CrSuccess && type == TypeByte && size >= 1
-            ? data[0]
-            : null;
+        foreach (var guid in BatteryKeyGuids)
+        {
+            var key = new DevPropKey { Fmtid = guid, Pid = BatteryKeyPid };
+            var data = new byte[4];
+            var size = (uint)data.Length;
+            // Der Wert liegt je nach Treiber als Byte oder als größere Zahl vor; der Prozentwert steht im ersten Byte (0 bis 100).
+            if (CM_Get_DevNode_PropertyW(node, ref key, out _, data, ref size, 0) == CrSuccess && size >= 1)
+            {
+                return data[0];
+            }
+        }
+        return null;
     }
 }
