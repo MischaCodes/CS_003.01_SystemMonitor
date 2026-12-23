@@ -35,7 +35,7 @@ public static class Descriptions
     /// <summary>Erklärung des festen Reiters „Bluetooth-Scanner“.</summary>
     public const string BluetoothScannerTab =
         "Sucht auf Knopfdruck 10 Sekunden lang nach Bluetooth-Geräten in Reichweite, auch fremden, und zeigt Signalstärke, Art und Kopplungsstatus. " +
-        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Dienste, Adressart, Sendeleistung, grobe Entfernung, Akku, wie oft gesehen). Unten der Signalverlauf. Gefundene Geräte mit Namen stehen im Reiter „Ereignisse“.";
+        "Ein Klick auf eine Zeile zeigt Einzelheiten (Hersteller, Dienste, Adressart, Sendeleistung, grobe Entfernung, Akku, wie oft gesehen). Unten links die Signalstärke je Gerät (eine Fläche pro Gerät, je höher desto näher), rechts der Signalverlauf. Gefundene Geräte mit Namen stehen im Reiter „Ereignisse“.";
 
     /// <summary>Erklärung des festen Reiters „Lüfter“.</summary>
     public const string FanTab =

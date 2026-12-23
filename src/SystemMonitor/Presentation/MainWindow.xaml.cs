@@ -117,6 +117,11 @@ public partial class MainWindow : Window
         }
         WifiBandBox.SelectedIndex = 0;
         BluetoothScanGrid.ItemsSource = _bluetoothScanRows;
+        foreach (var filter in DeviceBars.Filters)
+        {
+            BluetoothFilterBox.Items.Add(filter);
+        }
+        BluetoothFilterBox.SelectedIndex = 0;
         EventGrid.ItemsSource = _events;
         _eventView = System.Windows.Data.CollectionViewSource.GetDefaultView(_events);
         _eventView.Filter = o => o is MonitorEvent e
@@ -1439,11 +1444,18 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Zeichnet den Signalverlauf des gewählten und der stärksten Geräte (höchstens 6 Linien).</summary>
+    /// <summary>Wechsel der Auswahl über der Grafik „Signalstärke je Gerät“.</summary>
+    private void OnBluetoothFilterChanged(object sender, SelectionChangedEventArgs e) => UpdateBluetoothChart();
+
+    /// <summary>Zeichnet die Signalstärke je Gerät und den Signalverlauf des gewählten und der stärksten Geräte (höchstens 6 Linien).</summary>
     private void UpdateBluetoothChart()
     {
         var selected = (BluetoothScanGrid.SelectedItem as BluetoothScanRow)?.Source;
         var selectedKey = selected is null ? "" : Wireless.BluetoothKey(selected);
+        var bars = DeviceBars.Select(_lastBluetooth, Math.Max(0, BluetoothFilterBox.SelectedIndex));
+        BluetoothDeviceChart.Show(bars, selectedKey,
+            _lastBluetooth.Count == 0 ? "Noch nicht gesucht – „Bluetooth-Geräte suchen“ drücken."
+            : "Keine Geräte mit Signalangabe für diese Auswahl.");
         var wanted = new List<(string Key, string Label)>();
         void Add(string key, string label)
         {
@@ -1685,7 +1697,7 @@ public partial class MainWindow : Window
             {
                 _bluetoothScanRows.Add(new BluetoothScanRow(
                     d.Name.Length > 0 ? d.Name : NoName,
-                    d.SignalDbm is { } dbm ? $"{dbm} dBm" : "–",
+                    d.SignalDbm is < 0 and { } dbm ? $"{dbm} dBm" : "–",
                     d.Kind,
                     BluetoothMaker(d),
                     d.DeviceClass.Length > 0 ? d.DeviceClass.Split(" (")[0] : "–",

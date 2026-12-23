@@ -363,15 +363,32 @@
                             <DataGridTextColumn Header="Gesehen" Binding="{Binding Seen}" Width="Auto"/>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <!-- Signalverlauf der stärksten Geräte und des gewählten. -->
-                    <Border Grid.Row="2" Margin="0,6,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
-                                       Text="Signalverlauf (dBm, letzte 5 Minuten)"
-                                       ToolTip="Läuft von selbst, ohne Suche und ohne Klick: Der PC hört dauernd passiv die Sendepakete der Low-Energy-Geräte in Reichweite mit (er sendet dabei nichts). Gezeigt werden die stärksten Geräte, das gewählte dick. Je näher an 0 dBm, desto näher das Gerät. Lücken heißen: länger als 10 Sekunden nichts gehört. Klassische Bluetooth-Geräte senden keinen laufenden Pegel und fehlen hier."/>
-                            <ui:SeriesChart x:Name="BluetoothSignalChart" Height="130"/>
-                        </DockPanel>
-                    </Border>
+                    <!-- Signalstärke je Gerät (links) und Signalverlauf (rechts), wie Kanalbelegung und Signalverlauf beim WLAN-Scanner. -->
+                    <Grid Grid.Row="2" Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Margin="0,0,3,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <TextBlock Text="Signalstärke je Gerät" FontWeight="SemiBold" VerticalAlignment="Center"
+                                               ToolTip="Jedes Gerät der letzten Suche ist eine Fläche: so hoch wie sein Signal (dBm), das stärkste links. Je höher, desto näher. Unter der Achse steht der Wert, über der Fläche der Name; ● markiert gekoppelte oder verbundene Geräte, das in der Liste gewählte Gerät ist hervorgehoben. Geräte ohne Signalangabe fehlen."/>
+                                    <ComboBox x:Name="BluetoothFilterBox" Width="120" HorizontalAlignment="Right" IsEditable="False"
+                                              SelectionChanged="OnBluetoothFilterChanged" ToolTip="Welche Geräte die Grafik zeigt."/>
+                                </DockPanel>
+                                <ui:DeviceChart x:Name="BluetoothDeviceChart" Height="150"/>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="1" Margin="3,0,0,0" Padding="6" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,4" FontWeight="SemiBold"
+                                           Text="Signalverlauf (dBm, letzte 5 Minuten)"
+                                           ToolTip="Läuft von selbst, ohne Suche und ohne Klick: Der PC hört dauernd passiv die Sendepakete der Low-Energy-Geräte in Reichweite mit (er sendet dabei nichts). Gezeigt werden die stärksten Geräte, das gewählte dick. Je näher an 0 dBm, desto näher das Gerät. Lücken heißen: länger als 10 Sekunden nichts gehört. Klassische Bluetooth-Geräte senden keinen laufenden Pegel und fehlen hier."/>
+                                <ui:SeriesChart x:Name="BluetoothSignalChart" Height="150"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                     <!-- Einzelheiten zum gewählten Bluetooth-Gerät. -->
                     <Border Grid.Row="3" Margin="0,6,0,0" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource Muted}">
                         <TextBlock x:Name="BluetoothDetailText" TextWrapping="Wrap" Text="Gerät in der Liste anklicken, um Einzelheiten zu sehen."/>
